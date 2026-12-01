@@ -46,7 +46,8 @@ func setupVfox(ctx context.Context, t *testing.T, ctr tc.Container, vfoxVersion 
 		// pipefail a download that fails leaves bash an empty script and
 		// the install passes without vfox, which the next step then misses.
 		execRetry(ctx, t, ctr, "install vfox",
-			"set -o pipefail; curl --fail --silent --show-error --location https://raw.githubusercontent.com/version-fox/vfox/main/install.sh | bash")
+			"set -o pipefail; curl --fail --silent --show-error --location https://raw.githubusercontent.com/version-fox/vfox/main/install.sh | bash",
+			common.InstallScriptEnv()...)
 	}
 	execOK(ctx, t, ctr, fmt.Sprintf(
 		"(cd /e2e && zip -qr %q/gradle.zip metadata.lua hooks lib) && vfox add gradle --source %q/gradle.zip",

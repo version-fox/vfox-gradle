@@ -36,6 +36,9 @@ Windows 容器的覆盖（`tests/e2e/windows`）无法在开发容器里运行�
 | `GRADLE_VERSION` | `9.0.0`（Linux），`9.2.0`（Windows） | 从 services.gradle.org 安装的版本，写法与插件一致 |
 | `E2E_MAX_JOBS` | `3`（Linux），`2`（Windows） | 每台宿主并行的容器数 |
 | `E2E_RETRY_ATTEMPTS` | `3` | 每个涉及网络的 exec 的尝试次数（线性退避 10 秒） |
+| `E2E_GITHUB_TOKEN` | 未设置 | 给 vfox 的 `install.sh` 用的 GitHub 令牌（Linux，`latest`） |
+
+Linux 套件的 `latest` 渠道用 vfox 的 `install.sh` 安装 vfox，这个脚本向 `api.github.com` 查询最新发布版。不带令牌时，GitHub 对每个地址限制每小时 60 次这样的请求，托管 runner 的地址可能已经把额度用完：2026-12-01，一个 `ubuntu-latest` 任务在装上 vfox 之前就以 `API rate limit exceeded` 结束。设置了 `E2E_GITHUB_TOKEN` 时，套件只在运行脚本的那一次 exec 里把令牌以脚本读取的变量名 `GITHUB_TOKEN` 传进去：容器启动时不带它，其他命令也拿不到。E2E 工作流把它设为本次运行的令牌，这个令牌只能读取仓库内容。你自己 Shell 里的 `GITHUB_TOKEN` 留在宿主上。`main` 渠道是克隆 vfox 源码，Windows 套件则跟随 github.com 的重定向找到最新发布版：两者都不访问 API。
 
 Linux 套件还会经由它的镜像替身安装第二个版本 `8.7`，再经由另一个替身安装第三个版本 `1.12`，所以在那里 `GRADLE_VERSION` 不能是这两个版本。`GRADLE_VERSION` 和 `8.7` 要能在镜像自带的 Java 21 上运行（Gradle 8.5 及以后，以及 9.x）；`1.12` 只安装，不运行。Windows 套件把 `9.2.1` 作为第二个版本，也从 services.gradle.org 安装，所以在那里 `GRADLE_VERSION` 不能是它；两者都要能在它的镜像自带的 Java 21 上运行，而在 arm64 上这意味着 9.2.0 或更新（见 [Windows 11](#windows-11)）。你自己 Shell 里的 `VFOX_GRADLE_MIRRORS` 留在宿主上：容器拿到的只是套件给它的环境。
 

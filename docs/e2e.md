@@ -66,6 +66,18 @@ Compose runner on a Windows host; see [Windows 11](#windows-11) below.
 | `GRADLE_VERSION`     | `9.0.0` (Linux), `9.2.0` (Windows)   | The release installed from services.gradle.org, as the plugin spells it |
 | `E2E_MAX_JOBS`       | `3` (Linux), `2` (Windows)           | Parallel containers per host                                            |
 | `E2E_RETRY_ATTEMPTS` | `3`                                  | Attempts per network-touching exec (linear 10s backoff)                 |
+| `E2E_GITHUB_TOKEN`   | unset                                | A GitHub token for the `install.sh` of vfox (Linux, `latest`)           |
+
+The `latest` channel of the Linux suite installs vfox with its `install.sh`, which
+asks `api.github.com` for the latest release. GitHub allows an address 60 such
+requests an hour without a token, and a hosted runner can find them used up: on
+2026-12-01 an `ubuntu-latest` job ended in `API rate limit exceeded` before vfox was
+installed. With `E2E_GITHUB_TOKEN` the suite hands the token to the exec that runs the
+script, as `GITHUB_TOKEN`, the variable the script reads. The container is not started
+with it and no other command gets it. The E2E workflow sets it to the token of the
+run, which can only read contents. A `GITHUB_TOKEN` of your shell stays on the host.
+The `main` channel clones vfox, and the Windows suite follows a redirect of
+github.com to the latest release: neither asks the API.
 
 The Linux suite installs a second release, `8.7`, through its mirror stand-in, and a
 third, `1.12`, through another, so `GRADLE_VERSION` must be neither there.

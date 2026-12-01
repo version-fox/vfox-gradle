@@ -65,6 +65,13 @@ jobs:
           cache: false
       - run: go test -v -timeout 55m -run TestE2E ./linux
         working-directory: tests/e2e
+        env:
+          # The latest channel installs vfox with its install.sh, which asks the
+          # GitHub API for the latest release, and a hosted runner can find the
+          # limit for requests without a token used up. The suite hands this token
+          # to the exec that runs the script and to nothing else (docs/e2e.md). It
+          # can do what `permissions` above allows: read contents.
+          E2E_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   e2e-windows:
     if: github.repository == 'version-fox/vfox-gradle'

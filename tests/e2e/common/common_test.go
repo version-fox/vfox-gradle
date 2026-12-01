@@ -43,6 +43,22 @@ func TestMatrixExplicit(t *testing.T) {
 	}
 }
 
+// install.sh gets the token the suite was given for it, and no other.
+func TestInstallScriptEnv(t *testing.T) {
+	t.Setenv("GITHUB_TOKEN", "of-the-shell")
+	t.Setenv(TokenEnv, "")
+	if got := InstallScriptEnv(); len(got) != 0 {
+		t.Errorf("InstallScriptEnv = %q without %s, want nothing", got, TokenEnv)
+	}
+	t.Setenv(TokenEnv, " of-the-suite\n")
+	if got := InstallScriptEnv(); !slices.Equal(got, []string{"GITHUB_TOKEN=of-the-suite"}) {
+		t.Errorf("InstallScriptEnv = %q, want the token of %s", got, TokenEnv)
+	}
+	if slices.Contains(PassThroughEnvs, TokenEnv) || slices.Contains(PassThroughEnvs, "GITHUB_TOKEN") {
+		t.Errorf("PassThroughEnvs = %v: a token must not be recorded in a container", PassThroughEnvs)
+	}
+}
+
 func TestSlugAndPrefix(t *testing.T) {
 	c := Combo{Vfox: "latest"}
 	if got := c.Slug(); got != "latest" {

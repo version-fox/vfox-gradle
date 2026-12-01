@@ -103,6 +103,25 @@ var PassThroughEnvs = []string{
 	"E2E_RETRY_ATTEMPTS",
 }
 
+// TokenEnv names the GitHub token the suite may hand to vfox's install.sh, which
+// asks the GitHub API for vfox's latest release. GitHub limits the requests that
+// come without a token by address, and a hosted CI runner can find that of its
+// own used up ("API rate limit exceeded"). The E2E workflow sets it to the token
+// of the run. The name is the suite's own, so that a GITHUB_TOKEN in the shell of
+// a developer stays on the host.
+const TokenEnv = "E2E_GITHUB_TOKEN"
+
+// InstallScriptEnv is the environment of the exec that runs install.sh: the token
+// of TokenEnv as GITHUB_TOKEN, the variable the script reads, or nothing where
+// there is none. No container is started with it, so `docker inspect` does not
+// show it.
+func InstallScriptEnv() []string {
+	if token := strings.TrimSpace(os.Getenv(TokenEnv)); token != "" {
+		return []string{"GITHUB_TOKEN=" + token}
+	}
+	return nil
+}
+
 // Combo is one matrix cell: a vfox channel.
 type Combo struct {
 	Vfox string
