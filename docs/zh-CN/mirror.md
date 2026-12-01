@@ -57,7 +57,7 @@ $env:VFOX_GRADLE_MIRRORS = "https://repo.huaweicloud.com/gradle"
 - 校验和请求的其他回应，比如网关或防火墙给出的 403、500、567，会让安装停下来，并指出地址，例如 `checksum request failed: HTTP 567 from https://mirror.example/gradle/gradle-8.7-bin.zip.sha256`。不会改去问 services.gradle.org。
 - 下载时的 User-Agent 是 `vfox/<vfox 版本> vfox-gradle/<插件版本>`。
 - 会跟随重定向。
-- 版本列表来自 Gradle，而不是镜像：`vfox search gradle` 和 `gradle@latest` 读取的是 [services.gradle.org/versions/all](https://services.gradle.org/versions/all)，所以设置了镜像也需要访问 services.gradle.org。访问不到时，请写出确切的版本号，比如 `gradle@8.7`。镜像没有的版本，下载时会以 `source file not found` 失败。未发布：0.1.3 版读取的是页面 gradle.org/releases，页面改版后在上面一个版本也找不到，见 [troubleshooting.md](troubleshooting.md#no-available-version)。
+- 版本列表来自 Gradle，而不是镜像：`vfox search gradle` 和 `gradle@latest` 读取的是 [services.gradle.org/versions/all](https://services.gradle.org/versions/all)，所以设置了镜像也需要访问 services.gradle.org。访问不到时，请写出确切的版本号，比如 `gradle@8.7`。镜像没有的版本，下载时会以 `source file not found` 失败。
 
 ## 检查过的镜像
 

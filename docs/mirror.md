@@ -93,9 +93,7 @@ the one that has to be there; the `.sha256` may be left out, see below:
   [services.gradle.org/versions/all](https://services.gradle.org/versions/all), so they
   need services.gradle.org with a mirror set too. Where it cannot be reached, name the
   release, as in `gradle@8.7`. A release the mirror does not carry fails at the
-  download with `source file not found`. Unreleased: release 0.1.3 reads the page
-  gradle.org/releases instead, and finds no release in it since its redesign, see
-  [troubleshooting.md](troubleshooting.md#no-available-version).
+  download with `source file not found`.
 
 ## Mirrors that were checked
 

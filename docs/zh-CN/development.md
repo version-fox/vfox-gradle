@@ -46,7 +46,7 @@ vfox 加载 `metadata.lua`，命令需要时调用相应的钩子，并向钩子
 - 下载是 vfox 自己发起的，除非 `headers` 另有说明，否则自称 `Go-http-client/1.1`。拒绝 Go 默认名字、回应 403 和一段 HTML 的镜像（华为云的就是，2026-11-03），那段页面会被当作 zip 保存下来，安装以 `Checksum error` 结束。钩子在 `headers` 里设置了 `User-Agent`，用的是 vfox 为钩子发出的请求使用的字符串（`util:download_headers()`）。
 - 没有摘要时 vfox 只是警告（`Checksum is not provided`），然后继续下载，而且它只会拿钩子给它的摘要去校验下载。所以镜像对 `.sha256` 回应 404（没有这类文件的镜像就是这样）时，钩子会向 services.gradle.org 要同一个版本的摘要，vfox 再用它校验镜像上的 zip。腾讯云的镜像没有 8.7 和 9.8.2 的 `.sha256`，用 0.1.1 版装它们都以那条警告收场。只有这一步也落空时，钩子才不给摘要：被问的服务器是镜像，而需要镜像的网络可能挡住了 services.gradle.org，这不是停下安装的理由。对镜像本身，钩子在 200 和 404 以外的状态码、以及没有摘要的 200 时报错，并且不会改去问 services.gradle.org。0.1.1 版对这些状态码什么也不返回，vfox 就只打印 `no installable runtime provided`。
 - `latest` 不由插件处理：vfox 核心取 `Available` 的第一项（`Using latest version: 9.8.2`），所以 `lib/util.lua` 给列表排的顺序，就是 `latest` 的含义。vfox 把 `Available` 的结果缓存 12 小时（`vfox config cache.availableHookDuration`）。
-- 回应里没有任何正式版本时（比如门户网站的页面，或者结构变了的列表），`Available` 会报错。如果钩子返回空列表，vfox 会像缓存其他结果一样把它缓存 12 小时，`search` 和 `latest` 在缓存过期之前什么也找不到；钩子失败时 vfox 则什么也不缓存（vfox 1.1.0）。未发布：0.1.3 版返回的是空列表。
+- 回应里没有任何正式版本时（比如门户网站的页面，或者结构变了的列表），`Available` 会报错。如果钩子返回空列表，vfox 会像缓存其他结果一样把它缓存 12 小时，`search` 和 `latest` 在缓存过期之前什么也找不到；钩子失败时 vfox 则什么也不缓存（vfox 1.1.0）。
 - `PreUse` 什么也不返回，由 vfox 自己把输入的内容和已安装的版本匹配，按版本号的开头匹配：`gradle@8` 选中已安装的最新 8.x，`gradle@8.1` 选不中 8.14。
 - `EnvKeys` 拿到的 `ctx.path` 是链接 `~/.vfox/sdks/gradle`，vfox 一直让它指向正在使用的版本，所以无论选中哪个版本，`GRADLE_HOME` 的值都一样。它设置 `GRADLE_HOME` 和 `PATH`，没有 `JAVA_HOME` 之类的东西。
 - zip 里只有一个目录 `gradle-<版本>`，vfox 自己能找到它：`PostInstall` 无事可做。`bin/gradle` 的可执行权限在解压后依然保留。

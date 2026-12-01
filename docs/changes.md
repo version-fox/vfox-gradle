@@ -6,7 +6,7 @@ What changed in each release, as a user notices it. GitHub's
 [release pages](https://github.com/version-fox/vfox-gradle/releases) list the
 releases.
 
-## Unreleased
+## 0.1.4 (2026-12-01)
 
 - `vfox search gradle` and `gradle@latest` work again. Release 0.1.3 reads the
   releases from the page gradle.org/releases, which was redesigned between

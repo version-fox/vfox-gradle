@@ -4,7 +4,7 @@
 
 每个版本改了什么，从用户的角度来写。GitHub 的[发布页](https://github.com/version-fox/vfox-gradle/releases)列出了各个版本。
 
-## 未发布
+## 0.1.4（2026-12-01）
 
 - `vfox search gradle` 和 `gradle@latest` 恢复可用。0.1.3 版从页面 gradle.org/releases 读取版本，这个页面在 2026-11-14 到 2026-11-19 之间改版了，插件在上面一个版本也找不到：搜索打印 `no available version`，`vfox install gradle@latest` 以 `no available versions` 失败，而写出确切版本号（比如 `gradle@9.9.3`）仍然可以安装。现在插件改读 Gradle 的版本服务 `https://services.gradle.org/versions/all`，列出其中标记为 `final` 的正式版：2026-12-01 时和新页面列出的 180 个版本相同，不包含候选版、里程碑版和每夜构建。执行 `vfox update gradle` 之后搜索立即可用：vfox 缓存下来的空列表随旧插件的文件一起删掉。见 [versions.md](versions.md#搜索) 和 [#11](https://github.com/version-fox/vfox-gradle/issues/11)。
 - `search` 和 `latest` 需要访问 services.gradle.org，设置了镜像也一样；0.1.3 版做这两件事需要的是 gradle.org。见 [mirror.md](mirror.md#镜像要提供什么)。

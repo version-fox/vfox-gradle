@@ -4,9 +4,9 @@
 
 The offline Lua hook tests (`tests/*_test.lua` under `vfox plugin test`) run in the
 **Test Plugin** workflow. The end-to-end suite runs in containers against real vfox
-and the real gradle.org, on Linux and on Windows, each on amd64 and arm64; each vfox
-channel (`latest` and `main`) gets its own throwaway container. CI runs the suite
-natively on the stock runners (Docker plus Go from `actions/setup-go`). Locally, the
+and the real services.gradle.org, on Linux and on Windows, each on amd64 and arm64;
+each vfox channel (`latest` and `main`) gets its own throwaway container. CI runs the
+suite natively on the stock runners (Docker plus Go from `actions/setup-go`). Locally, the
 repository dev container reproduces that on Linux; on Windows a Docker Compose runner
 image does, since dev containers cannot host Windows container images (see below).
 

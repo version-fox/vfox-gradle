@@ -44,10 +44,6 @@ keeps the entries marked as final: 180 of 540, from 0.7 to 9.9.3 (2026-12-01). T
 service lists them by date, so 8.14.8 and 8.14.7 sit between 9.9.2 and 9.9.1, and
 the plugin sorts them by their numbers, newest first. A missing number counts as
 zero: 8.14 and 8.14.0 would be equal. The first entry is what `latest` means.
-Unreleased: release 0.1.3 reads the page
-[gradle.org/releases](https://gradle.org/releases/) instead, and finds no release
-in it since its redesign, see
-[troubleshooting.md](troubleshooting.md#no-available-version).
 
 An installed release is marked `(installed)`. In an interactive terminal the
 search lets you pick a release and installs it. vfox keeps the result for 12
