@@ -6,7 +6,7 @@ What changed in each release, as a user notices it. GitHub's
 [release pages](https://github.com/version-fox/vfox-gradle/releases) list the
 releases.
 
-## Unreleased
+## 0.1.5 (2026-12-01)
 
 - Windows: `vfox link --detect gradle` no longer runs part of a directory name as a
   command. Releases 0.1.3 and 0.1.4 quoted a path only when it had a space, so a
@@ -15,8 +15,8 @@ releases.
   character is not searched. See
   [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm).
 - Windows: a Gradle in a folder without a version in its name is found from the
-  version of its launcher jar, which the `lib` listing could not show before: it
-  listed directories only.
+  version of its launcher jar. Releases 0.1.3 and 0.1.4 listed `lib` for directories
+  only, so the version in that jar was never read.
 - `vfox link --detect gradle` links each mise release to its own folder. mise's
   links `8`, `8.14` and `latest` are no longer taken for releases, so a link does
   not move to a newer release when mise installs one. See
@@ -35,11 +35,12 @@ releases.
   [#16](https://github.com/version-fox/vfox-gradle/issues/16).
 - `vfox doctor` checks installs of releases before 9.4.0 too: it records the
   launcher jar of each install and reports a deleted jar as drift.
-  Installs made before this release record nothing, so they are checked once they
+  Installs made before 0.1.5 record nothing, so they are checked once they
   are installed again. See
   [#15](https://github.com/version-fox/vfox-gradle/issues/15).
-- vfox shows one hint for another `gradle` that a manager installed, not one per
-  matching word, and the commands in the hints work: `sdk uninstall gradle <version>`,
+- vfox shows one hint for another `gradle` that a manager installed. Releases 0.1.3
+  and 0.1.4 printed one for each entry that matched its path, so one Gradle could get
+  several. The hints name commands that work: `sdk uninstall gradle <version>`,
   `mise uninstall gradle@<version>` and `asdf uninstall gradle <version>`. The WinGet
   hint no longer names `Gradle.Gradle`, which the WinGet source did not list when it
   was checked, and the catch-all hint for any other `gradle` is gone. See
