@@ -119,7 +119,7 @@ it.
   "gradle-9.5.1-bin") or, where the name carries none, from
   `lib/gradle-launcher-<version>.jar`. Duplicates collapse to the first hit, and
   vfox skips what is already installed or linked. On Windows every path goes to
-  `cmd` in double quotes, and a path with `%` or a double quote is not listed
+  `cmd` in double quotes, and a path with `%`, a double quote or a control character is not listed
   (GHSA-c5q7-hrr6-gvrm).
 - `PLUGIN.shadowHints` in `metadata.lua` tells vfox what to say when another
   `gradle` shadows the selected one. Detecting the shadowing is done by vfox for

@@ -52,10 +52,12 @@ local function quote(value)
 end
 
 -- cmd still expands %NAME% inside double quotes, so a % would run whatever that
--- variable holds. A double quote cannot be in a Windows file name; one that
--- comes from the environment is refused the same way.
+-- variable holds. A double quote is not in a Windows file name either. Nor is a
+-- control character such as a line break, which has no place on a command line:
+-- a path that holds one comes from a config file or a variable, and is refused
+-- the same way.
 local function windows_path_ok(value)
-    return not value:find('[%%"]')
+    return not value:find('[%%"%c]')
 end
 
 -- Entries of a directory, by name. `what` picks them: "entries" lists all of

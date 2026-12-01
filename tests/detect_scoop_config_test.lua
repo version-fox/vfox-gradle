@@ -115,6 +115,19 @@ assert(
 assert(not mentions("C:\\Users\\me\\scoop\\apps"), "~\\scoop is only the fallback")
 cases = cases + 4
 
+-- A line break or a quote in a root from the config would reach cmd inside the
+-- command line. A file name holds neither, so such a root is refused: no command
+-- mentions it, and none holds a line break.
+files["C:\\Users\\me\\.config\\scoop\\config.json"] = '{"root_path": "G:\\\\a\\nb", "global_path": "H:\\\\x\\"y"}'
+commands = {}
+call_detect()
+for _, command in ipairs(commands) do
+    assert(not command:find("\n", 1, true), "a line break reached cmd: " .. command)
+end
+assert(not mentions("G:"), "a root with a line break was listed: " .. table.concat(commands, " | "))
+assert(not mentions("H:"), "a root with a quote was listed: " .. table.concat(commands, " | "))
+cases = cases + 3
+
 -- A portable install keeps its config in its root, and Scoop reads that file alone:
 -- the user's config, which names other roots, is not looked at.
 files["C:\\Users\\me\\scoop\\config.json"] = '{"global_path": "H:\\\\portable-global"}'

@@ -6,7 +6,7 @@
 
 ## 未发布
 
-- Windows 上的 `vfox link --detect gradle` 不再把目录名的一部分当作命令执行。0.1.3 和 0.1.4 只在路径有空格时加引号，所以 `C:\Gradle\a&b` 这样的文件夹可以以运行 vfox 的用户的权限执行命令。现在所有路径都加引号，含有 `%` 或双引号的路径不再搜索。见 [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm)。
+- Windows 上的 `vfox link --detect gradle` 不再把目录名的一部分当作命令执行。0.1.3 和 0.1.4 只在路径有空格时加引号，所以 `C:\Gradle\a&b` 这样的文件夹可以以运行 vfox 的用户的权限执行命令。现在所有路径都加引号，含有 `%`、双引号或控制字符（比如换行）的路径不再搜索。见 [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm)。
 - Windows 上，目录名里没有版本的 Gradle 会从它的 launcher jar 得到版本，以前列出 `lib` 时只列目录，看不到这个 jar。
 - `vfox link --detect gradle` 为 mise 的每个发行版链接它自己的目录。mise 的链接 `8`、`8.14` 和 `latest` 不再被当作发行版，所以 mise 装了新版本之后，链接不会挪到更新的版本上。见 [#14](https://github.com/version-fox/vfox-gradle/issues/14)。
 - Homebrew：链接的是 keg 里的 `libexec`（有 Gradle `lib` 的目录），用发行版本号命名，而不是 `9.7.0_1` 这样的 keg 名字。见 [#17](https://github.com/version-fox/vfox-gradle/issues/17)。

@@ -11,8 +11,8 @@ releases.
 - Windows: `vfox link --detect gradle` no longer runs part of a directory name as a
   command. Releases 0.1.3 and 0.1.4 quoted a path only when it had a space, so a
   folder such as `C:\Gradle\a&b` could run commands with the rights of the user who
-  ran vfox. Every path is quoted now, and a path with `%` or a double quote is not
-  searched. See
+  ran vfox. Every path is quoted now, and a path with `%`, a double quote or a control
+  character is not searched. See
   [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm).
 - Windows: a Gradle in a folder without a version in its name is found from the
   version of its launcher jar, which the `lib` listing could not show before: it
