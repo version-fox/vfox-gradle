@@ -4,15 +4,15 @@
 
 每个版本改了什么，从用户的角度来写。GitHub 的[发布页](https://github.com/version-fox/vfox-gradle/releases)列出了各个版本。
 
-## 未发布
+## 0.1.5（2026-12-01）
 
 - Windows 上的 `vfox link --detect gradle` 不再把目录名的一部分当作命令执行。0.1.3 和 0.1.4 只在路径有空格时加引号，所以 `C:\Gradle\a&b` 这样的文件夹可以以运行 vfox 的用户的权限执行命令。现在所有路径都加引号，含有 `%`、双引号或控制字符（比如换行）的路径不再搜索。见 [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm)。
-- Windows 上，目录名里没有版本的 Gradle 会从它的 launcher jar 得到版本，以前列出 `lib` 时只列目录，看不到这个 jar。
+- Windows 上，目录名里没有版本的 Gradle 会从它的 launcher jar 得到版本。0.1.3 和 0.1.4 版列出 `lib` 时只列目录，所以读不到 jar 里的版本。
 - `vfox link --detect gradle` 为 mise 的每个发行版链接它自己的目录。mise 的链接 `8`、`8.14` 和 `latest` 不再被当作发行版，所以 mise 装了新版本之后，链接不会挪到更新的版本上。见 [#14](https://github.com/version-fox/vfox-gradle/issues/14)。
 - Homebrew：链接的是 keg 里的 `libexec`（有 Gradle `lib` 的目录），用发行版本号命名，而不是 `9.7.0_1` 这样的 keg 名字。见 [#17](https://github.com/version-fox/vfox-gradle/issues/17)。
 - `vfox link --detect gradle` 还会找到 Gradle 手册里 `/opt/gradle` 和 `/usr/local/gradle` 中的 Gradle、Arch 的 `/usr/share/java/gradle`、MacPorts 的 `/opt/local/share/java/gradle`、snap 的 `/snap/gradle/current/opt/gradle`，以及 `GRADLE_HOME`。Windows 上还会找到 Scoop 的 `gradle-bin` 和 `gradle4` 到 `gradle7` 应用：用户目录依次取自 `SCOOP`、Scoop 的 `root_path` 或 `~\scoop`，全局目录依次取自 `SCOOP_GLOBAL`、Scoop 的 `global_path` 或 `%ProgramData%\scoop`；以及 `ChocolateyInstall` 下的 Chocolatey。见 [#16](https://github.com/version-fox/vfox-gradle/issues/16)。
-- `vfox doctor` 也会检查 9.4.0 之前的发行版：记下每个安装的 launcher jar，jar 被删掉时报告为 drift。本版本之前装的版本不记录任何东西，重新安装之后才会检查。见 [#15](https://github.com/version-fox/vfox-gradle/issues/15)。
-- `vfox doctor` 和 `vfox use` 给出的另一个 `gradle` 的提示，现在只给一条（以前会给好几条），给出的命令都能用：`sdk uninstall gradle <version>`、`mise uninstall gradle@<version>`、`asdf uninstall gradle <version>`。WinGet 的提示不再写 `winget uninstall Gradle.Gradle`（检查时 WinGet 的源里没有这个包），适用于任何 `gradle` 的笼统提示也删掉了。见 [#18](https://github.com/version-fox/vfox-gradle/issues/18)。
+- `vfox doctor` 也会检查 9.4.0 之前的发行版：记下每个安装的 launcher jar，jar 被删掉时报告为 drift。0.1.5 之前装的版本不记录任何东西，重新安装之后才会检查。见 [#15](https://github.com/version-fox/vfox-gradle/issues/15)。
+- `vfox doctor` 和 `vfox use` 给出的另一个 `gradle` 的提示，现在只给一条（0.1.3 和 0.1.4 版会给好几条），给出的命令都能用：`sdk uninstall gradle <version>`、`mise uninstall gradle@<version>`、`asdf uninstall gradle <version>`。WinGet 的提示不再写 `winget uninstall Gradle.Gradle`（检查时 WinGet 的源里没有这个包），适用于任何 `gradle` 的笼统提示也删掉了。见 [#18](https://github.com/version-fox/vfox-gradle/issues/18)。
 - 文档现在写明：wrapper 项目需要 vfox 1.1.0 或更高版本，`vfox current` 会忽略 wrapper，`ctx.path` 取决于 `vfox use` 的作用域，没有装的固定版本不会被报告。别名和它的插件都可能拿到共用的链接 `~/.vfox/sdks/gradle`。见 [#19](https://github.com/version-fox/vfox-gradle/issues/19)。
 
 ## 0.1.4（2026-12-01）
