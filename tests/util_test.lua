@@ -158,4 +158,25 @@ local user_default = util:detect_roots("windows", { USERPROFILE = "C:\\Users\\me
 assert(has_root_at(user_default, "C:\\Users\\me\\scoop\\apps\\gradle-bin"), "~\\scoop is the default")
 cases = cases + 5
 
+-- Windows PowerShell 5.1 writes &, ', < and > as \u0026, \u0027, \u003c and \u003e,
+-- and the escapes stand for the characters themselves. A character outside ASCII
+-- comes out of a \uXXXX escape as its UTF-8 bytes; a surrogate pair is one character.
+assert(
+    util:json_string('{"root_path": "C:\\u0026x\\u0027y\\u003c\\u003e"}', "root_path") == "C:&x'y<>",
+    "\\u0026 and \\u0027"
+)
+assert(
+    util:json_string('{"root_path": "\\u4e2d\\u6587"}', "root_path") == "\228\184\173\230\150\135",
+    "a BMP character"
+)
+assert(util:json_string('{"root_path": "\\ud83d\\ude00"}', "root_path") == "\240\159\152\128", "a surrogate pair")
+assert(util:json_string('{"root_path": "\\ud83d"}', "root_path") == nil, "a lone surrogate is refused")
+assert(util:json_string('{"root_path": "a\\/b\\tc"}', "root_path") == "a/b\tc", "an escaped slash and a tab")
+assert(util:json_string('{"root_path": "a\\qb"}', "root_path") == nil, "an unknown escape is refused")
+assert(
+    util:json_string('{"root_path": "C:\\\\u0026"}', "root_path") == "C:\\u0026",
+    "an escaped backslash is not a \\u escape"
+)
+cases = cases + 7
+
 print("PASS: " .. cases .. " version comparison cases")

@@ -198,10 +198,51 @@ local function asdf_data_dir(osType, env, home)
     return dir
 end
 
+-- The escapes of JSON that stand for one character; \uXXXX is handled apart.
+local JSON_ESCAPES = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+local HEX_DIGITS = "0123456789abcdef"
+
+--- The UTF-8 bytes of a code point below 0x110000 that is not a surrogate.
+--- @param code integer
+--- @return string
+local function utf8_bytes(code)
+    if code < 0x80 then
+        return string.char(code)
+    elseif code < 0x800 then
+        return string.char(0xC0 + math.floor(code / 0x40), 0x80 + code % 0x40)
+    elseif code < 0x10000 then
+        return string.char(0xE0 + math.floor(code / 0x1000), 0x80 + math.floor(code / 0x40) % 0x40, 0x80 + code % 0x40)
+    end
+    return string.char(
+        0xF0 + math.floor(code / 0x40000),
+        0x80 + math.floor(code / 0x1000) % 0x40,
+        0x80 + math.floor(code / 0x40) % 0x40,
+        0x80 + code % 0x40
+    )
+end
+
+--- The four hex digits at `pos` of `text` as a number, or nil where they are not.
+--- @param text string
+--- @param pos integer
+--- @return integer|nil
+local function hex4(text, pos)
+    local digits = text:sub(pos, pos + 3):lower()
+    if #digits ~= 4 or digits:find("[^0123456789abcdef]") ~= nil then
+        return nil
+    end
+    local value = 0
+    for i = 1, 4 do
+        value = value * 16 + (HEX_DIGITS:find(digits:sub(i, i), 1, true) - 1)
+    end
+    return value
+end
+
 --- The string value of `key` in a JSON object, or nil. Scoop writes its config
---- with ConvertTo-Json, which doubles the backslashes of a path: \\ and \" (and
---- \/) decode to the character they stand for. The key is matched without regard
---- to case, as PowerShell matches it.
+--- with ConvertTo-Json, which doubles the backslashes of a path, and Windows
+--- PowerShell 5.1 writes some characters as \uXXXX (& for &). Each escape
+--- decodes to the character it stands for, and a surrogate pair to one character.
+--- The key is matched without regard to case, as PowerShell matches it. A
+--- malformed value gives nil.
 --- @param text string
 --- @param key string
 --- @return string|nil
@@ -210,23 +251,44 @@ function Util:json_string(text, key)
         return nil
     end
     local pattern = '"' .. key:lower():gsub("%p", "%%%0") .. '"%s*:%s*"'
-    local _, value_start = text:lower():find(pattern)
-    if value_start == nil then
+    local _, quote_end = text:lower():find(pattern)
+    if quote_end == nil then
         return nil
     end
     local value = {}
-    local i = value_start + 1
+    local i = quote_end + 1
     while i <= #text do
         local char = text:sub(i, i)
         if char == '"' then
             return table.concat(value)
         end
-        if char == "\\" then
+        if char ~= "\\" then
+            table.insert(value, char)
             i = i + 1
-            char = text:sub(i, i)
+        elseif text:sub(i + 1, i + 1) == "u" then
+            local code = hex4(text, i + 2)
+            if code == nil then
+                return nil
+            end
+            i = i + 6
+            if code >= 0xD800 and code <= 0xDBFF then
+                -- The high half of a surrogate pair; its low half is the next \uXXXX.
+                local low = text:sub(i, i + 1) == "\\u" and hex4(text, i + 2) or nil
+                if low == nil or low < 0xDC00 or low > 0xDFFF then
+                    return nil
+                end
+                code = 0x10000 + (code - 0xD800) * 0x400 + (low - 0xDC00)
+                i = i + 6
+            elseif code >= 0xDC00 and code <= 0xDFFF then
+                return nil
+            end
+            table.insert(value, utf8_bytes(code))
+        elseif JSON_ESCAPES[text:sub(i + 1, i + 1)] ~= nil then
+            table.insert(value, JSON_ESCAPES[text:sub(i + 1, i + 1)])
+            i = i + 2
+        else
+            return nil
         end
-        table.insert(value, char)
-        i = i + 1
     end
     return nil
 end
