@@ -6,7 +6,11 @@
 
 ### `get release info failed.`
 
-`vfox search gradle` 读不到 [gradle.org/releases](https://gradle.org/releases/)：请求失败了，或者页面回应的不是 200。见[网络](#网络)。搜索不经过镜像。
+`vfox search gradle` 读不到 [services.gradle.org/versions/all](https://services.gradle.org/versions/all)：请求失败了，或者服务回应的不是 200。`gradle@latest` 需要同一份列表，这时 vfox 会在这条信息前面加上 `failed to get available versions`。见[网络](#网络)。搜索不经过镜像。未发布：0.1.3 版请求的是页面 gradle.org/releases，见 [no available version](#no-available-version)。
+
+### `no release in <地址>`
+
+版本列表的请求回应了 200，但回应里没有任何正式版本：它不是 Gradle 的列表（比如门户网站或防火墙的页面），或者列表的结构插件不认识。用 `curl` 打开这个地址看看。vfox 不缓存失败的搜索，所以下一次搜索会重新请求。未发布：0.1.3 版没有这条信息。
 
 ### `HTTP request error: Get "<地址>": ...`
 
@@ -21,6 +25,10 @@
 校验和请求回应了 200，但回应的开头没有 64 位的十六进制摘要：可能是门户网站或防火墙的页面，也可能是被截断的文件。用 `curl` 打开这个地址看看。见 [mirror.md](mirror.md#镜像要提供什么)。
 
 ## vfox 的提示
+
+### `no available version`
+
+未发布：0.1.3 版从页面 gradle.org/releases 读取版本，这个页面在 2026-11-14 到 2026-11-19 之间改版了，插件在上面一个版本也找不到。`vfox search gradle` 打印这条信息，`vfox install gradle@latest` 以 `no available versions` 失败。写出确切版本号（比如 `gradle@9.9.3`）仍然可以安装。`main` 读取的是另一份列表，见 [install-from-source.md](install-from-source.md)。vfox 会把空列表缓存 12 小时；等新版本发布后，`vfox update gradle` 会把它和旧插件一起删掉。
 
 ### `failed to download gradle@8.7.0 file, err:source file not found`
 
@@ -68,7 +76,7 @@ vfox 打印 `Checksum error, file: <路径>`，接着是 `checksum error` 和 `f
 
 ## 网络
 
-插件从 `gradle.org` 读取版本列表，从 `services.gradle.org` 读取校验和，vfox 也从那里下载 zip。设置了 `VFOX_GRADLE_MIRRORS` 时，zip 和校验和来自镜像，镜像没有校验和的话，校验和仍从 `services.gradle.org` 读取。对一个版本来说，这个地址会重定向：校验和重定向到 `downloads.gradle.org`，zip 重定向到 Gradle 在 `github.com` 上的发布，再由 `release-assets.githubusercontent.com` 提供（2026-11-03）。网络挡住其中任何一个主机，安装就会在需要它的那一步失败。想换一个下载地址，见 [mirror.md](mirror.md)。
+插件从 `services.gradle.org` 读取版本列表和校验和，vfox 也从那里下载 zip。设置了 `VFOX_GRADLE_MIRRORS` 时，zip 和校验和来自镜像，镜像没有校验和的话，校验和仍从 `services.gradle.org` 读取；版本列表始终来自 `services.gradle.org`。未发布：0.1.3 版从 `gradle.org` 读取版本列表。对一个版本来说，它的文件地址会重定向：校验和重定向到 `downloads.gradle.org`，zip 重定向到 Gradle 在 `github.com` 上的发布，再由 `release-assets.githubusercontent.com` 提供（2026-11-03）。网络挡住其中任何一个主机，安装就会在需要它的那一步失败。想换一个下载地址，见 [mirror.md](mirror.md)。
 
 vfox 自己的代理设置对插件的请求和下载都有效：
 
@@ -81,7 +89,7 @@ vfox config proxy.url http://127.0.0.1:7890
 
 ## 看起来不对，其实没问题
 
-- **`vfox search` 里没有你预期的版本。** vfox 会缓存搜索结果 12 小时。`vfox config cache.availableHookDuration 0` 可以关闭缓存。也可能是 gradle.org 还没有列出这个版本。候选版本永远不会被列出，见 [versions.md](versions.md#候选版本)。
+- **`vfox search` 里没有你预期的版本。** vfox 会缓存搜索结果 12 小时。`vfox config cache.availableHookDuration 0` 可以关闭缓存。也可能是 Gradle 的版本服务还没有列出这个版本。候选版本永远不会被列出，见 [versions.md](versions.md#候选版本)。
 - **`gradle@latest` 不是 gradle.org 上宣布的最新的东西。** `latest` 是 `vfox search gradle` 列出的第一个版本，而候选版本不在列表里。
 - **项目用的 Gradle 不是你选中的那个。** 带有 Gradle Wrapper（`./gradlew`）的项目会下载它指定的 Gradle，`gradle` 命令不参与那次下载。但在项目根目录（有 `gradle/wrapper/gradle-wrapper.properties` 的地方），如果装过 wrapper 固定的版本，`gradle` 会跟随它的 `distributionUrl`，不需要 `vfox use`。`.vfox.toml` 里写的版本优先。见 [versions.md](versions.md#wrapper-项目)。
 - **`gradle --version` 显示的不是你选中的 Gradle。** 不带 `--global` 或 `--project` 的 `vfox use` 只对当前 Shell 有效，而且 `PATH` 里更靠前的目录里的 `gradle` 会胜出。`vfox current gradle` 会显示 vfox 选中的是什么，什么也没选时显示 `no current version of gradle`。

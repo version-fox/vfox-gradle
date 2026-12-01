@@ -6,7 +6,7 @@
 
 ```text
 metadata.lua                    plugin name, version and notes
-hooks/available.lua             vfox search: the releases on gradle.org/releases
+hooks/available.lua             vfox search: the final releases of services.gradle.org/versions/all
 hooks/pre_install.lua           vfox install: the URL of the zip (or of a mirror), its SHA-256 and the User-Agent
 hooks/env_keys.lua              GRADLE_HOME and PATH
 hooks/pre_use.lua               does nothing, vfox matches what was typed against the installed releases
@@ -16,7 +16,7 @@ hooks/fingerprint.lua           the launcher jar of an install, for the drift ch
 hooks/parse_legacy_file.lua     the distributionUrl of a Gradle wrapper project
 lib/util.lua                    the two URLs, the comparison of versions, the headers of a download, and the Detect helpers
 tests/*_test.lua                offline hook tests, run by vfox plugin test
-tests/fixtures/releases.html    a saved excerpt of gradle.org/releases, read by the test of Available
+tests/fixtures/versions.json    a saved excerpt of services.gradle.org/versions/all, read by the test of Available
 tests/e2e/                      container tests, see e2e.md
 Injection.lua                   type hints for what vfox injects, never loaded
 README.md, docs/                the documentation; README_CN.md and docs/zh-CN/ are the Chinese version
@@ -73,6 +73,11 @@ A few contracts that cost time to find:
   `Available` (`Using latest version: 9.8.2`), so the order that `lib/util.lua`
   gives the list is what `latest` means. vfox keeps the result of `Available` for 12
   hours (`vfox config cache.availableHookDuration`).
+- `Available` raises where the answer names no final release, such as the page of a
+  portal, or a list in another shape. An empty list that the hook returned would be kept
+  for 12 hours as any other, and `search` and `latest` would find nothing until it
+  expired. vfox keeps nothing for a hook that fails (vfox 1.1.0). Unreleased: release
+  0.1.3 returns the empty list.
 - `PreUse` returns nothing, and vfox matches what was typed against the installed
   releases itself, by the start of a number: `gradle@8` selects the newest 8.x
   installed, and `gradle@8.1` does not select 8.14.
@@ -155,10 +160,11 @@ after it. See vfox's [Test and debug a plugin](https://vfox.dev/plugins/create/t
 The context and the result of a hook go through the decoding vfox does, so a hook
 that returns a bare string where vfox wants a table fails the test.
 
-- `available_test.lua` reads `tests/fixtures/releases.html` and checks the list
-  that comes out: every release, newest first although the page lists them by date,
-  one request to gradle.org, and the one error for a status that is not 200 and for
-  a request that fails.
+- `available_test.lua` reads `tests/fixtures/versions.json` and checks the list
+  that comes out: every final release and no other build, newest first although the
+  service lists them by date, and one request to services.gradle.org. It also covers
+  the one error for a status that is not 200 and for a request that fails, and the
+  other one for an answer that names no final release.
 - `pre_install_test.lua` answers the request for the sum from a table of URLs, and
   asserts which URLs the hook asked for, in order. It covers the URL with and without a
   mirror, the User-Agent, the forms of the digest file, and every outcome of the
@@ -212,21 +218,19 @@ carry the license header, Markdown and JSON do not.
 
 ## Refreshing the fixture
 
-`tests/fixtures/releases.html` is a copy of blocks of the live page, see
-[its README](../tests/fixtures/README.md). When gradle.org changes the markup,
-`vfox search gradle` fails the container tests first, because they read the real
-page. Replace the blocks with ones of the new page, and change `Available` and the
-test together.
+`tests/fixtures/versions.json` is a copy of entries of the live list, see
+[its README](../tests/fixtures/README.md). When the service changes the shape of the
+list, the container tests show it, because they run `vfox search gradle` against the
+real one. Replace the entries with ones of the new shape, and change `Available` and
+the test together.
 
 ## Known gaps
 
-- `Available` reads the HTML of gradle.org/releases, the `<a name="…"></a>` anchor
-  of each release. If the markup changes, the hook returns an empty list, which vfox
-  keeps for 12 hours, and `latest` finds nothing. `https://services.gradle.org/versions/all`
-  is a JSON listing of 534 entries on 2026-11-03 (releases, release candidates,
-  snapshots and nightlies, with `version`, `snapshot`, `nightly`, `rcFor`,
-  `downloadUrl` and `checksumUrl`) that does not depend on the markup and would list
-  the release candidates.
+- `Available` depends on `https://services.gradle.org/versions/all`, and the search
+  and `latest` fail where it cannot be read, with a mirror set too. The list holds every
+  build, about 436 KB of JSON (53 KB with gzip) on 2026-12-01, and the hook asks for
+  all of it. It keeps the entries marked `final`, so the release candidates in it are
+  not listed.
 - Only the binary-only distribution (`-bin`) is installed, not the complete one
   (`-all`). Snapshots and nightlies, which Gradle serves from `distributions-snapshots`,
   are out of reach.

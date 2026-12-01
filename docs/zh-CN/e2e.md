@@ -36,6 +36,9 @@ Windows 容器的覆盖（`tests/e2e/windows`）无法在开发容器里运行�
 | `GRADLE_VERSION` | `9.0.0`（Linux），`9.2.0`（Windows） | 从 services.gradle.org 安装的版本，写法与插件一致 |
 | `E2E_MAX_JOBS` | `3`（Linux），`2`（Windows） | 每台宿主并行的容器数 |
 | `E2E_RETRY_ATTEMPTS` | `3` | 每个涉及网络的 exec 的尝试次数（线性退避 10 秒） |
+| `E2E_GITHUB_TOKEN` | 未设置 | 给 vfox 的 `install.sh` 用的 GitHub 令牌（Linux，`latest`） |
+
+Linux 套件的 `latest` 渠道用 vfox 的 `install.sh` 安装 vfox，这个脚本向 `api.github.com` 查询最新发布版。不带令牌时，GitHub 对每个地址限制每小时 60 次这样的请求，托管 runner 的地址可能已经把额度用完：2026-12-01，一个 `ubuntu-latest` 任务在装上 vfox 之前就以 `API rate limit exceeded` 结束。设置了 `E2E_GITHUB_TOKEN` 时，套件只在运行脚本的那一次 exec 里把令牌以脚本读取的变量名 `GITHUB_TOKEN` 传进去：容器启动时不带它，其他命令也拿不到。E2E 工作流把它设为本次运行的令牌，这个令牌只能读取仓库内容。你自己 Shell 里的 `GITHUB_TOKEN` 留在宿主上。`main` 渠道是克隆 vfox 源码，Windows 套件则跟随 github.com 的重定向找到最新发布版：两者都不访问 API。
 
 Linux 套件还会经由它的镜像替身安装第二个版本 `8.7`，再经由另一个替身安装第三个版本 `1.12`，所以在那里 `GRADLE_VERSION` 不能是这两个版本。`GRADLE_VERSION` 和 `8.7` 要能在镜像自带的 Java 21 上运行（Gradle 8.5 及以后，以及 9.x）；`1.12` 只安装，不运行。Windows 套件把 `9.2.1` 作为第二个版本，也从 services.gradle.org 安装，所以在那里 `GRADLE_VERSION` 不能是它；两者都要能在它的镜像自带的 Java 21 上运行，而在 arm64 上这意味着 9.2.0 或更新（见 [Windows 11](#windows-11)）。你自己 Shell 里的 `VFOX_GRADLE_MIRRORS` 留在宿主上：容器拿到的只是套件给它的环境。
 
@@ -192,10 +195,10 @@ license-eye 也检查 PowerShell 文件，但无法修复它们，所以 `addlic
 在 Linux 上，每个组合运行同一套流程（每个 vfox 渠道一个长期运行的容器，由 Go 通过类似 `docker exec` 的调用来驱动）。目标镜像带着 Ubuntu 的一个 JDK，因为 Gradle 需要它，但不带 Gradle：`gradle` 只能来自 vfox 安装的内容。[在 Windows 上](#在-windows-上)，流程在可能的地方与此相同。
 
 1. vfox 从所要求的渠道安装——最新发布版（`latest`）或从源码构建（`main`）——并且从当前检出的代码注册本地的 `gradle` 插件。然后 `vfox info gradle` 打印的提示必须链接到 README，那里说明了怎样使用镜像，以及 Gradle 需要 JDK。
-2. `vfox search gradle` 针对在线的 gradle.org/releases 运行 `Available` 钩子，必须列出套件要安装的两个版本，每个版本只出现一次，并且从新到旧排列，尽管页面是按日期排列的。2026-11-03 它列出了 174 个版本。如果 gradle.org 改了页面的标记，就是在这里暴露出来。
+2. `vfox search gradle` 针对在线的 services.gradle.org/versions/all 运行 `Available` 钩子，必须列出套件要安装的两个版本，每个版本只出现一次，并且从新到旧排列，尽管服务是按日期排列的。2026-12-01 它列出了 180 个版本。如果版本服务改了列表的结构，就是在这里暴露出来。
 3. 没有这个名字的版本都会失败，提示 `source file not found`，并且什么也没有装上：`99.0`，以及 `8.7.0` 和 `8.14.0`（Gradle 不写第三位）。
 4. 用 `VFOX_GRADLE_MIRRORS=https://invalid.example.invalid/` 经由一个不存在的镜像安装会失败，并且错误里写着 `https://invalid.example.invalid/gradle-9.0.0-bin.zip.sha256`：插件读取了这个变量，并且把以斜杠结尾的值和文件名用一个斜杠连起来。0.1.1 版请求的是 `…/gradle//gradle-9.0.0-bin.zip.sha256`。
-5. `gradle@latest` 是搜索列出的第一个版本（2026-11-03 是 9.8.2）。安装请求发给那个不存在的镜像，所以 vfox 打印 `Using latest version: 9.8.2`，并在请求它的校验和时失败，不会下载任何东西。
+5. `gradle@latest` 是搜索列出的第一个版本（2026-12-01 是 9.9.3）。安装请求发给那个不存在的镜像，所以 vfox 打印 `Using latest version: 9.9.3`，并在请求它的校验和时失败，不会下载任何东西。
 6. 对校验和回应 567 的镜像（网关可能这样），会让安装停下来，并提示 `checksum request failed: HTTP 567 from http://127.0.0.1:8081/gradle-9.0.0-bin.zip.sha256`。0.1.1 版只打印 `no installable runtime provided`。
 7. 固定的版本从 services.gradle.org 安装，名字就是它。vfox 必须打印 `Verifying checksum <摘要>...`，摘要是 64 位十六进制数字，而不是 `WARNING: Checksum is not provided, skip verify...`，并且摘要必须是 Gradle 为这个版本发布的那个。vfox 把摘要和它下载到的文件的哈希比较，对不上就让安装失败，所以安装成功就证明摘要是这个文件的。之后 `vfox search gradle` 会把这个版本标上 `(installed)`。
 8. `vfox use --global` 之后，新开的、已激活 vfox 的 Shell 里就是这个 Gradle：`gradle --version` 报告这个版本，`GRADLE_HOME`（`~/.vfox/sdks/gradle`）解析到 `~/.vfox/cache/gradle/v-9.0.0/gradle-9.0.0`，`gradle` 是其中的 `bin/gradle`，`vfox current gradle` 报告它，带一个任务的构建能跑起来。最后这一项说明解压出来的发行包作为一个整体可以工作：启动脚本保留了可执行权限，`lib/` 下的库和编译脚本的 Groovy 都能加载。

@@ -6,7 +6,7 @@
 
 ```text
 metadata.lua                    插件名、版本和提示
-hooks/available.lua             vfox search：gradle.org/releases 上的版本
+hooks/available.lua             vfox search：services.gradle.org/versions/all 里的正式版本
 hooks/pre_install.lua           vfox install：zip（或镜像）的地址、它的 SHA-256 和 User-Agent
 hooks/env_keys.lua              GRADLE_HOME 和 PATH
 hooks/pre_use.lua               什么也不做，由 vfox 把输入的内容和已安装的版本匹配
@@ -16,7 +16,7 @@ hooks/fingerprint.lua           安装包里的 launcher jar，供 drift 检查
 hooks/parse_legacy_file.lua     wrapper 项目的 distributionUrl
 lib/util.lua                    两个地址、版本比较、下载用的请求头和 Detect 的辅助函数
 tests/*_test.lua                离线的钩子测试，由 vfox plugin test 运行
-tests/fixtures/releases.html    gradle.org/releases 的一份节选，Available 的测试会读取它
+tests/fixtures/versions.json    services.gradle.org/versions/all 的一份节选，Available 的测试会读取它
 tests/e2e/                      容器测试，见 e2e.md
 Injection.lua                   vfox 注入内容的类型提示，从不加载
 README.md, docs/                文档；README_CN.md 和 docs/zh-CN/ 是中文版
@@ -46,6 +46,7 @@ vfox 加载 `metadata.lua`，命令需要时调用相应的钩子，并向钩子
 - 下载是 vfox 自己发起的，除非 `headers` 另有说明，否则自称 `Go-http-client/1.1`。拒绝 Go 默认名字、回应 403 和一段 HTML 的镜像（华为云的就是，2026-11-03），那段页面会被当作 zip 保存下来，安装以 `Checksum error` 结束。钩子在 `headers` 里设置了 `User-Agent`，用的是 vfox 为钩子发出的请求使用的字符串（`util:download_headers()`）。
 - 没有摘要时 vfox 只是警告（`Checksum is not provided`），然后继续下载，而且它只会拿钩子给它的摘要去校验下载。所以镜像对 `.sha256` 回应 404（没有这类文件的镜像就是这样）时，钩子会向 services.gradle.org 要同一个版本的摘要，vfox 再用它校验镜像上的 zip。腾讯云的镜像没有 8.7 和 9.8.2 的 `.sha256`，用 0.1.1 版装它们都以那条警告收场。只有这一步也落空时，钩子才不给摘要：被问的服务器是镜像，而需要镜像的网络可能挡住了 services.gradle.org，这不是停下安装的理由。对镜像本身，钩子在 200 和 404 以外的状态码、以及没有摘要的 200 时报错，并且不会改去问 services.gradle.org。0.1.1 版对这些状态码什么也不返回，vfox 就只打印 `no installable runtime provided`。
 - `latest` 不由插件处理：vfox 核心取 `Available` 的第一项（`Using latest version: 9.8.2`），所以 `lib/util.lua` 给列表排的顺序，就是 `latest` 的含义。vfox 把 `Available` 的结果缓存 12 小时（`vfox config cache.availableHookDuration`）。
+- 回应里没有任何正式版本时（比如门户网站的页面，或者结构变了的列表），`Available` 会报错。如果钩子返回空列表，vfox 会像缓存其他结果一样把它缓存 12 小时，`search` 和 `latest` 在缓存过期之前什么也找不到；钩子失败时 vfox 则什么也不缓存（vfox 1.1.0）。未发布：0.1.3 版返回的是空列表。
 - `PreUse` 什么也不返回，由 vfox 自己把输入的内容和已安装的版本匹配，按版本号的开头匹配：`gradle@8` 选中已安装的最新 8.x，`gradle@8.1` 选不中 8.14。
 - `EnvKeys` 拿到的 `ctx.path` 是链接 `~/.vfox/sdks/gradle`，vfox 一直让它指向正在使用的版本，所以无论选中哪个版本，`GRADLE_HOME` 的值都一样。它设置 `GRADLE_HOME` 和 `PATH`，没有 `JAVA_HOME` 之类的东西。
 - zip 里只有一个目录 `gradle-<版本>`，vfox 自己能找到它：`PostInstall` 无事可做。`bin/gradle` 的可执行权限在解压后依然保留。
@@ -79,7 +80,7 @@ vfox plugin test . --file tests/pre_install_test.lua
 
 测试文件只调用一次 `vfox.test` 的 `test.load()`，并通过它返回的对象调用真正的钩子，比如 `plugin:PreInstall({ version = "8.7" })`。`test.load` 接受平台（`os`、`arch`）、环境变量（`env`）和一个回答所有 HTTP 请求的函数（`http`）。之后就可以 require `lib` 里的模块。见 vfox 的[测试和调试插件](https://vfox.dev/zh-hans/plugins/create/testing.html)。钩子的上下文和返回值都会经过 vfox 的解码，所以在 vfox 要求返回 table 的地方返回了字符串的钩子，会让测试失败。
 
-- `available_test.lua` 读取 `tests/fixtures/releases.html`，检查得到的列表：每个版本都在，尽管页面按日期排列，结果仍从新到旧；只向 gradle.org 发一次请求；状态码不是 200 或者请求失败时，报同一条错误。
+- `available_test.lua` 读取 `tests/fixtures/versions.json`，检查得到的列表：所有正式版本都在，也没有其他构建；尽管服务按日期排列，结果仍从新到旧；只向 services.gradle.org 发一次请求。它还覆盖两条错误：状态码不是 200 或者请求失败时的那一条，以及回应里没有任何正式版本时的那一条。
 - `pre_install_test.lua` 用一张按地址索引的表来回答校验和请求，并按顺序断言钩子请求了哪些地址。它覆盖有镜像和没有镜像时的地址、User-Agent、摘要文件的各种写法，以及请求的每一种结果：200、404、其他状态码和网络失败。对镜像的 404，它还覆盖 services.gradle.org 随后可能给出的各种回应，以及镜像的其他失败不会走到这一步。
 - `env_keys_test.lua` 和 `util_test.lua` 覆盖 `EnvKeys` 和版本比较。
 - `detect_test.lua` 覆盖 `Detect` 的版本解析和扫描起点（`util:parse_version_from_dirname`、`util:parse_version_from_launcher`、`util:is_valid_version_name`、`util:detect_roots`），再用一台假机器实际运行 `Detect`（SDKMAN!、mise、asdf、`/opt`、目录名里没有版本的系统安装，以及一个完整和一个没下完的 wrapper 下载）。它在 `test.load()` 之后再桩掉 `io.popen` 和 `io.open`，所以加载插件本身读的还是真实文件。核心认识 `Detect` 钩子时（vfox 1.1.0+）走测试代理调用它，不认识时直接加载 `hooks/detect.lua`，所以这个文件在 1.0.13 和 1.1.0 上都能过。
@@ -101,11 +102,11 @@ vfox plugin run . EnvKeys --input '{"path":"C:\\vfox\\gradle-8.7"}' --os windows
 
 ## 更新夹具
 
-`tests/fixtures/releases.html` 是在线页面中几个区块的副本，见[它的 README](../../tests/fixtures/README.md)。gradle.org 改了页面的标记之后，容器测试里的 `vfox search gradle` 会最先失败，因为它读的是真实页面。请把这些区块换成新页面的区块，并同时修改 `Available` 和测试。
+`tests/fixtures/versions.json` 是在线列表中几个条目的副本，见[它的 README](../../tests/fixtures/README.md)。版本服务改了列表的结构之后，容器测试会暴露出来，因为它们针对真实的列表运行 `vfox search gradle`。请把这些条目换成新结构的条目，并同时修改 `Available` 和测试。
 
 ## 已知的缺口
 
-- `Available` 读取的是 gradle.org/releases 的 HTML，也就是每个版本开头的 `<a name="…"></a>` 锚点。如果标记变了，钩子会返回空列表，vfox 会把它缓存 12 小时，`latest` 也找不到任何东西。`https://services.gradle.org/versions/all` 是一份 JSON 列表，2026-11-03 有 534 项（正式版本、候选版本、快照和每夜构建，带有 `version`、`snapshot`、`nightly`、`rcFor`、`downloadUrl` 和 `checksumUrl`），不依赖页面标记，也能列出候选版本。
+- `Available` 依赖 `https://services.gradle.org/versions/all`：读不到它时，搜索和 `latest` 都会失败，设置了镜像也一样。这份列表包含每一个构建，2026-12-01 时 JSON 约 436 KB（gzip 压缩后 53 KB），钩子每次请求整份列表。它只保留标记为 `final` 的条目，所以列表里的候选版本不会被列出。
 - 只安装 binary-only 发行包（`-bin`），不安装 complete 版本（`-all`）。快照和每夜构建由 Gradle 放在 `distributions-snapshots` 下，装不上。
 - 有 `.sha256` 的镜像，摘要和 zip 来自同一台服务器，所以它防的是下载损坏，防不住镜像同时提供一对互相吻合的文件。没有 `.sha256` 的镜像则由 services.gradle.org 的摘要来约束，更严格。镜像有 `.sha256` 时不会去问 services.gradle.org：先问它，就会让每个镜像都受它约束，也会让那些因为它太慢或被挡住才用镜像的网络依赖它。
 - 下载的回应只要不是 404，vfox 就把回应的内容当作压缩包保存下来，比如 403 的页面，然后报告 `Checksum error`（[vfox#746](https://github.com/version-fox/vfox/issues/746)）。这是 vfox 的问题，不是插件的；上面的 `User-Agent` 让插件避开了遇到过的那一种情形。

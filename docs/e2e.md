@@ -66,6 +66,18 @@ Compose runner on a Windows host; see [Windows 11](#windows-11) below.
 | `GRADLE_VERSION`     | `9.0.0` (Linux), `9.2.0` (Windows)   | The release installed from services.gradle.org, as the plugin spells it |
 | `E2E_MAX_JOBS`       | `3` (Linux), `2` (Windows)           | Parallel containers per host                                            |
 | `E2E_RETRY_ATTEMPTS` | `3`                                  | Attempts per network-touching exec (linear 10s backoff)                 |
+| `E2E_GITHUB_TOKEN`   | unset                                | A GitHub token for the `install.sh` of vfox (Linux, `latest`)           |
+
+The `latest` channel of the Linux suite installs vfox with its `install.sh`, which
+asks `api.github.com` for the latest release. GitHub allows an address 60 such
+requests an hour without a token, and a hosted runner can find them used up: on
+2026-12-01 an `ubuntu-latest` job ended in `API rate limit exceeded` before vfox was
+installed. With `E2E_GITHUB_TOKEN` the suite hands the token to the exec that runs the
+script, as `GITHUB_TOKEN`, the variable the script reads. The container is not started
+with it and no other command gets it. The E2E workflow sets it to the token of the
+run, which can only read contents. A `GITHUB_TOKEN` of your shell stays on the host.
+The `main` channel clones vfox, and the Windows suite follows a redirect of
+github.com to the latest release: neither asks the API.
 
 The Linux suite installs a second release, `8.7`, through its mirror stand-in, and a
 third, `1.12`, through another, so `GRADLE_VERSION` must be neither there.
@@ -300,10 +312,10 @@ be.
    this checkout. Then the notes printed by `vfox info gradle` must link to the
    README, which says how to use a mirror and that Gradle needs a JDK.
 2. `vfox search gradle` runs the `Available` hook against the live
-   gradle.org/releases and must list both releases the suite installs, each release
-   once and newest first, though the page lists them by date. It listed 174 releases
-   on 2026-11-03. If gradle.org changes the markup of the page, this is where it
-   shows.
+   services.gradle.org/versions/all and must list both releases the suite installs,
+   each release once and newest first, though the service lists them by date. It
+   listed 180 releases on 2026-12-01. If the service changes the shape of its list,
+   this is where it shows.
 3. Names no release has fail, with `source file not found` and nothing installed:
    `99.0`, and `8.7.0` and `8.14.0`, which Gradle writes without the third number.
 4. An install through a mirror that does not exist, with
@@ -311,9 +323,9 @@ be.
    `https://invalid.example.invalid/gradle-9.0.0-bin.zip.sha256`: the plugin read the
    variable, and joined the value that ends in a slash with one slash. Release 0.1.1
    asked for `…/gradle//gradle-9.0.0-bin.zip.sha256`.
-5. `gradle@latest` is the first release the search lists (9.8.2 on 2026-11-03). The
+5. `gradle@latest` is the first release the search lists (9.9.3 on 2026-12-01). The
    install goes to the mirror that does not exist, so vfox prints
-   `Using latest version: 9.8.2` and fails on the request for its sum, and nothing is
+   `Using latest version: 9.9.3` and fails on the request for its sum, and nothing is
    downloaded.
 6. A mirror that answers 567 for the sum, as a gateway can, stops the install with
    `checksum request failed: HTTP 567 from http://127.0.0.1:8081/gradle-9.0.0-bin.zip.sha256`.

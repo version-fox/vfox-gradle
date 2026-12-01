@@ -74,12 +74,13 @@ the one that has to be there; the `.sha256` may be left out, see below:
   `https://services.gradle.org/distributions/gradle-8.7-bin.zip.sha256` instead,
   and vfox compares it with the hash of the zip of the mirror. A zip that is not the
   one Gradle published ends in `Checksum error`. The mirror is asked first and
-  services.gradle.org only after its 404, so a mirror that has the `.sha256` does not
-  need services.gradle.org at all. If services.gradle.org gives no digest either, as
-  on a network that blocks it, or with an answer that is not a 200 that holds one, the
-  plugin gives vfox none: vfox prints `Verifying checksum ...` and `WARNING: Checksum
-  is not provided, skip verify...` and trusts the download. A network that drops the
-  traffic to services.gradle.org makes the install wait first, see
+  services.gradle.org only after its 404, so installing a release by its name from a
+  mirror that has the `.sha256` does not need services.gradle.org at all. If
+  services.gradle.org gives no digest either, as on a network that blocks it, or with
+  an answer that is not a 200 that holds one, the plugin gives vfox none: vfox prints
+  `Verifying checksum ...` and `WARNING: Checksum is not provided, skip verify...` and
+  trusts the download. A network that drops the traffic to services.gradle.org makes
+  the install wait first, see
   [troubleshooting.md](troubleshooting.md#warning-checksum-is-not-provided-skip-verify).
 - Any other answer for the `.sha256`, such as the 403, 500 or 567 of a gateway or
   a firewall, stops the install and names the address, as in
@@ -87,10 +88,14 @@ the one that has to be there; the `.sha256` may be left out, see below:
   services.gradle.org is not asked in its place.
 - The download is made as `vfox/<vfox version> vfox-gradle/<plugin version>`.
 - Redirects are followed.
-- The list comes from gradle.org, not from the mirror: `vfox search gradle` and
-  `gradle@latest` see the releases of [gradle.org/releases](https://gradle.org/releases/).
-  A release the mirror does not carry fails at the download with
-  `source file not found`.
+- The list comes from Gradle, not from the mirror: `vfox search gradle` and
+  `gradle@latest` read
+  [services.gradle.org/versions/all](https://services.gradle.org/versions/all), so they
+  need services.gradle.org with a mirror set too. Where it cannot be reached, name the
+  release, as in `gradle@8.7`. A release the mirror does not carry fails at the
+  download with `source file not found`. Unreleased: release 0.1.3 reads the page
+  gradle.org/releases instead, and finds no release in it since its redesign, see
+  [troubleshooting.md](troubleshooting.md#no-available-version).
 
 ## Mirrors that were checked
 

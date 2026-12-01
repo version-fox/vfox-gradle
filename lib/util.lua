@@ -17,7 +17,7 @@ local Util = {}
 Util.__index = Util
 
 local UtilSingleton = setmetatable({}, Util)
-UtilSingleton.AvailableVersionsUrl = "https://gradle.org/releases/"
+UtilSingleton.AvailableVersionsUrl = "https://services.gradle.org/versions/all"
 UtilSingleton.DownloadInfoUrl = "https://services.gradle.org/distributions/gradle-%s-bin.zip"
 
 function Util:compare_versions(v1o, v2o)
