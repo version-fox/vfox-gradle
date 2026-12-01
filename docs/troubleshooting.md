@@ -112,16 +112,19 @@ while 8.14 is installed. See [versions.md](versions.md#what-vfox-use-selects).
 
 After `vfox use`, vfox warns when the `gradle` that runs is not the one it
 selected, because another executable sits earlier in `PATH`, and `vfox doctor`
-reports the same as `path.shadowed`. The hint names the usual culprit: a version
-manager (SDKMAN! with `sdk uninstall gradle`, Homebrew with
-`brew uninstall gradle`, mise with `mise uninstall gradle`, asdf with
-`asdf uninstall gradle` — the last two hide behind shims in a `shims/`
-directory), a Windows package manager (Chocolatey with `choco uninstall gradle`,
-Scoop with `scoop uninstall gradle`, WinGet with `winget uninstall Gradle.Gradle`),
-or a manual install in `/opt`, `/usr/local` or `C:\Gradle`. Remove it from `PATH`,
-or put vfox first with `vfox config path.mode baseline`. A directory that has to
-stay in front of vfox's can be listed in `path.preserve`. See vfox's
-[path.mode](https://vfox.dev/guides/configuration.html#path-mode).
+reports the same as `path.shadowed`. When the other Gradle comes from a version
+manager or a package manager, the hint names its command: SDKMAN! with
+`sdk uninstall gradle <version>`, Homebrew with `brew uninstall gradle`, mise with
+`mise uninstall gradle@<version>`, asdf with `asdf uninstall gradle <version>`,
+Chocolatey with `choco uninstall gradle`, and Scoop with `scoop uninstall <app>`.
+mise and asdf hide their Gradle behind a `shims/` directory, and mise also puts its
+installs on `PATH` when it is activated. The WinGet hint only says to take its
+folder out of `PATH`: when this was checked, the WinGet source had no Gradle package
+to name in `winget uninstall`. A manual install, such as
+one in `/opt` or `C:\Gradle`, gets no hint. In every case you can take the
+directory out of `PATH`, or follow the advice vfox prints about where it sits in
+`PATH`; see vfox's [path.mode](https://vfox.dev/guides/configuration.html#path-mode).
+A directory that has to stay in front of vfox's can be listed in `path.preserve`.
 
 ## Messages from Gradle
 
@@ -181,13 +184,14 @@ supported.
   with a Gradle wrapper (`./gradlew`) downloads the Gradle it names, and the
   `gradle` command is not involved in that download. In the project root (where
   `gradle/wrapper/gradle-wrapper.properties` is), though, `gradle` follows the
-  wrapper's `distributionUrl` when that release is installed: no `vfox use`
+  wrapper's `distributionUrl` when that release is installed (vfox 1.1.0 or later): no `vfox use`
   needed. A version named in `.vfox.toml` wins. See
   [versions.md](versions.md#wrapper-projects).
 - **`gradle --version` shows another Gradle than the one you selected.** `vfox use`
   without `--global` or `--project` applies to the current shell only, and a
   `gradle` in an earlier directory of the `PATH` wins. `vfox current gradle` shows
-  what vfox has selected, `no current version of gradle` when it is nothing.
+  the release `vfox use` has selected and ignores a wrapper file; it prints
+  `no current version of gradle` when nothing is selected.
 - **A build downloaded a JDK although vfox has installed it.** Gradle looks for
   installed JDKs in a fixed set of places, and vfox's directories are not among them,
   see [java-toolchains.md](java-toolchains.md#gradle-does-not-look-in-vfoxs-directories).

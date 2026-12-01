@@ -110,3 +110,7 @@ distribution takes the same version (the plugin installs `-bin`); a release
 candidate or snapshot URL is returned as is, and installing it may fail like a
 manual install of a name that is not a release. `./gradlew` is unaffected: it
 still downloads and runs its own Gradle.
+
+Following the wrapper needs vfox 1.1.0 or later. A pinned release that is not
+installed is not reported: `gradle` keeps running the release that `vfox use`
+selected, and `vfox doctor` does not mention the missing one.

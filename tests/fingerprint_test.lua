@@ -18,85 +18,95 @@ local plugin = test.load({ os = "linux", arch = "amd64" })
 -- vfox 1.0.13 and older do not know the Fingerprint hook: the core never loads
 -- hooks/fingerprint.lua and the test proxy has no Fingerprint method. Load the
 -- file directly and call PLUGIN instead, so the same assertions run on both.
-local function call_fingerprint(path)
+local function call_fingerprint(path, version)
     if plugin.Fingerprint ~= nil then
-        return plugin:Fingerprint({ path = path })
+        return plugin:Fingerprint({ path = path, version = version })
     end
     dofile(RUNTIME.pluginDirPath .. "/hooks/fingerprint.lua")
-    return PLUGIN:Fingerprint({ path = path })
+    return PLUGIN:Fingerprint({ path = path, version = version })
 end
 
 local cases = 0
 
--- The launcher jar of a 9.8.2 install, as lib/gradle-launcher.properties names it.
-local properties = "dependencies=ant,groovy,guava\njarFile=gradle-launcher-9.8.2.jar\n"
+-- The files of the faked machine, with their content. A jar only has to open,
+-- so its content is empty. A jar that is not listed here was deleted.
+local files = {
+    -- 9.8.2: the properties file names the jar, and the jar is there.
+    ["/fake/gradle-9.8.2/lib/gradle-launcher.properties"] = "dependencies=ant,groovy,guava\njarFile=gradle-launcher-9.8.2.jar\n",
+    ["/fake/gradle-9.8.2/lib/gradle-launcher-9.8.2.jar"] = "",
+    ["C:/fake/gradle-9.8.2/lib/gradle-launcher.properties"] = "jarFile=gradle-launcher-9.8.2.jar\r\n",
+    ["C:/fake/gradle-9.8.2/lib/gradle-launcher-9.8.2.jar"] = "",
+    -- 8.14.8: no properties file, so the jar is named by the version.
+    ["/fake/gradle-8.14.8/lib/gradle-launcher-8.14.8.jar"] = "",
+    -- 9.9.3: the properties file names a jar that was deleted.
+    ["/fake/gradle-9.9.3/lib/gradle-launcher.properties"] = "jarFile=gradle-launcher-9.9.3.jar\n",
+    -- A jar name with a separator would be opened outside lib/: it is refused.
+    ["/fake/escape/lib/gradle-launcher.properties"] = "jarFile=../gradle-launcher-9.9.9.jar\n",
+}
+
+local function open_fake(content)
+    local lines = {}
+    for line in (content .. "\n"):gmatch("(.-)\n") do
+        table.insert(lines, line)
+    end
+    return {
+        lines = function()
+            local i = 0
+            return function()
+                i = i + 1
+                return lines[i]
+            end
+        end,
+        close = function() end,
+    }
+end
 
 local original_open = io.open
 io.open = function(path, mode)
-    if path == "/fake/gradle-9.8.2/lib/gradle-launcher.properties" then
-        local lines = {}
-        for line in (properties .. "\n"):gmatch("(.-)\n") do
-            table.insert(lines, line)
-        end
-        local i = 0
-        return {
-            lines = function()
-                return function()
-                    i = i + 1
-                    return lines[i]
-                end
-            end,
-            close = function() end,
-        }
-    end
-    if path == "/fake/broken/lib/gradle-launcher.properties" then
-        return nil
+    if files[path] ~= nil then
+        return open_fake(files[path])
     end
     return original_open(path, mode)
 end
 
--- The one fact is the launcher jar: it names the installed release.
-local found = call_fingerprint("/fake/gradle-9.8.2")
+-- The jar that the properties file names is the fact, on Linux and Windows paths.
+local found = call_fingerprint("/fake/gradle-9.8.2", "9.8.2")
 assert(
     found ~= nil and found.facts ~= nil and found.facts.launcher == "gradle-launcher-9.8.2.jar",
     "launcher fact missing"
 )
 cases = cases + 1
-
--- Forward slashes work on Windows too, so a Windows path reads the same file.
-io.open = function(path, mode)
-    if path == "C:/fake/gradle-9.8.2/lib/gradle-launcher.properties" then
-        local done = false
-        return {
-            lines = function()
-                return function()
-                    if done then
-                        return nil
-                    end
-                    done = true
-                    return "jarFile=gradle-launcher-9.8.2.jar"
-                end
-            end,
-            close = function() end,
-        }
-    end
-    return original_open(path, mode)
-end
-found = call_fingerprint("C:/fake/gradle-9.8.2")
+found = call_fingerprint("C:/fake/gradle-9.8.2", "9.8.2")
 assert(found ~= nil and found.facts.launcher == "gradle-launcher-9.8.2.jar", "windows path should read the same file")
 cases = cases + 1
 
--- An install without the properties file records nothing, instead of erroring:
--- vfox then skips the drift check for it.
-io.open = function(path, mode)
-    if path == "/fake/broken/lib/gradle-launcher.properties" then
-        return nil
-    end
-    return original_open(path, mode)
-end
-assert(call_fingerprint("/fake/broken") == nil, "unreadable properties should record no facts")
-assert(call_fingerprint("") == nil, "empty path should record no facts")
+-- Releases before 9.4.0 have no properties file: their jar is named by the version.
+found = call_fingerprint("/fake/gradle-8.14.8", "8.14.8")
+assert(found ~= nil and found.facts.launcher == "gradle-launcher-8.14.8.jar", "8.14.8 should record its own jar")
+cases = cases + 1
+
+-- A jar that cannot be opened records nothing: vfox then reports the facts it
+-- recorded at install time as unreadable, which is the drift to see.
+assert(
+    call_fingerprint("/fake/gradle-9.9.3", "9.9.3") == nil,
+    "a deleted jar named by the properties should record nothing"
+)
+assert(call_fingerprint("/fake/gradle-8.14.6", "8.14.6") == nil, "a missing jar before 9.4.0 should record nothing")
 cases = cases + 2
+
+-- 0.8 has no launcher jar and no properties file: nothing to record, no error.
+assert(call_fingerprint("/fake/gradle-0.8", "0.8") == nil, "0.8 has no launcher jar to record")
+cases = cases + 1
+
+-- A jar name that leaves lib/ is refused, not opened.
+assert(call_fingerprint("/fake/escape", "9.9.9") == nil, "a jar name with a separator should record nothing")
+cases = cases + 1
+
+-- Without a path, or without a version to name the jar, there is nothing to read.
+assert(call_fingerprint("", "9.8.2") == nil, "empty path should record no facts")
+assert(call_fingerprint("/fake/gradle-8.14.8", nil) == nil, "no version and no properties should record no facts")
+assert(call_fingerprint("/fake/gradle-8.14.8", "latest") == nil, "latest is not a version to name a jar")
+cases = cases + 3
 
 io.open = original_open
 

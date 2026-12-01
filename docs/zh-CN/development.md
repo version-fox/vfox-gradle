@@ -48,7 +48,7 @@ vfox 加载 `metadata.lua`，命令需要时调用相应的钩子，并向钩子
 - `latest` 不由插件处理：vfox 核心取 `Available` 的第一项（`Using latest version: 9.8.2`），所以 `lib/util.lua` 给列表排的顺序，就是 `latest` 的含义。vfox 把 `Available` 的结果缓存 12 小时（`vfox config cache.availableHookDuration`）。
 - 回应里没有任何正式版本时（比如门户网站的页面，或者结构变了的列表），`Available` 会报错。如果钩子返回空列表，vfox 会像缓存其他结果一样把它缓存 12 小时，`search` 和 `latest` 在缓存过期之前什么也找不到；钩子失败时 vfox 则什么也不缓存（vfox 1.1.0）。
 - `PreUse` 什么也不返回，由 vfox 自己把输入的内容和已安装的版本匹配，按版本号的开头匹配：`gradle@8` 选中已安装的最新 8.x，`gradle@8.1` 选不中 8.14。
-- `EnvKeys` 拿到的 `ctx.path` 是链接 `~/.vfox/sdks/gradle`，vfox 一直让它指向正在使用的版本，所以无论选中哪个版本，`GRADLE_HOME` 的值都一样。它设置 `GRADLE_HOME` 和 `PATH`，没有 `JAVA_HOME` 之类的东西。
+- `EnvKeys` 拿到的 `ctx.path` 取决于 `vfox use` 的作用域：`--session`（默认）是 `~/.vfox/tmp/<shell>/gradle`，`--global` 是 `~/.vfox/sdks/gradle`，`--project` 是 `<项目>/.vfox/sdks/gradle`。每个作用域里，vfox 都让这个链接指向该作用域正在使用的版本，所以同一个作用域里无论选中哪个版本，`GRADLE_HOME` 的值都一样；不同作用域之间则不同。它设置 `GRADLE_HOME` 和 `PATH`，没有 `JAVA_HOME` 之类的东西。
 - zip 里只有一个目录 `gradle-<版本>`，vfox 自己能找到它：`PostInstall` 无事可做。`bin/gradle` 的可执行权限在解压后依然保留。
 - vfox 会在钩子看到用户输入之前，去掉开头的 `v`。
 
@@ -58,10 +58,10 @@ vfox 加载 `metadata.lua`，命令需要时调用相应的钩子，并向钩子
 
 ## vfox 1.1.0 的钩子，以及 wrapper 文件
 
-- `hooks/detect.lua` 报告 vfox 没有装过的 Gradle 安装，给 `vfox link --detect gradle` 用：SDKMAN!、Homebrew、mise 和 asdf 的候选目录（`installs/gradle`，版本目录本身不是安装目录时再往下找一层）、系统和手动安装（`/usr/share/gradle`、`/opt`、`C:\Gradle`、Scoop、Chocolatey、WinGet 的包目录），以及 Gradle wrapper 下载好的发行包（`wrapper/dists`，只收录带 `.zip.ok` 的完整下载）。每一项都是 `EnvKeys` 要的目录（`GRADLE_HOME`），名字和 `vfox search` 的一致（“8.7”“9.8.2”），并用 note 写明是在哪里找到的。版本号从目录名（“gradle-8.7”“8.7”“gradle-9.5.1-bin”）来，目录名里没有就从 `lib/gradle-launcher-<版本>.jar` 来。重复的版本只保留第一个，vfox 会跳过已经装过或链接过的。
+- `hooks/detect.lua` 报告 vfox 没有装过的 Gradle 安装，给 `vfox link --detect gradle` 用：SDKMAN!、Homebrew、mise 和 asdf 的候选目录（mise 只取非链接的目录，`installs/gradle` 里版本目录本身不是安装目录时再往下找一层；Homebrew 的 keg 取其中的 `libexec`）、系统和手动安装（`/usr/share/gradle`、`/usr/share/java/gradle`、`/opt`、`/opt/gradle`、`/usr/local`、`/usr/local/gradle`、`/opt/local/share/java/gradle`、`/snap/gradle/current/opt/gradle`、`GRADLE_HOME`、`C:\Gradle`、Scoop（用户目录里的应用由 `SCOOP`、Scoop 的 `root_path` 或 `~\scoop` 决定，全局目录由 `SCOOP_GLOBAL`、Scoop 的 `global_path` 或 `%ProgramData%\scoop` 决定）、Chocolatey、WinGet 的包目录），以及 Gradle wrapper 下载好的发行包（`wrapper/dists`，只收录带 `.zip.ok` 的完整下载）。每一项都是 `EnvKeys` 要的目录（`GRADLE_HOME`），名字和 `vfox search` 的一致（“8.7”“9.8.2”），并用 note 写明是在哪里找到的。版本号从目录名（“gradle-8.7”“8.7”“gradle-9.5.1-bin”）来，目录名里没有就从 `lib/gradle-launcher-<版本>.jar` 来。重复的版本只保留第一个，vfox 会跳过已经装过或链接过的。Windows 上每个路径都用双引号交给 `cmd`，含 `%`、双引号或控制字符的路径不列出（GHSA-c5q7-hrr6-gvrm）。
 - `metadata.lua` 里的 `PLUGIN.shadowHints` 告诉 vfox：另一个 `gradle` 盖住选中的版本时该说什么。发现被盖住是 vfox 对每个插件都做的事，`PreUse` 里不需要去扫 `PATH`。见[troubleshooting.md](troubleshooting.md#另一个-gradle-盖住了-vfox-选中的版本)。
-- `hooks/fingerprint.lua` 在安装或链接后记下 `lib/gradle-launcher.properties` 里的 launcher jar（`jarFile=gradle-launcher-9.8.2.jar`）。`vfox use` 和 `vfox doctor` 会再读一次，安装包在原地被换掉或损坏时警告，用 `vfox install --reinstall` 恢复。发行包自己不会改变，所以这只会在安装目录被换掉或损坏时触发；链接进来的 SDK 变了只是提示（info），因为 vfox 并不拥有它。只读一个小文件，不起进程，不走网络。
-- `hooks/parse_legacy_file.lua` 读取 wrapper 项目固定下来的 Gradle：`gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl`，在 `PLUGIN.legacyFilenames` 里声明。wrapper 固定的是某一个确切版本，所以不管解析策略是什么，都原样返回：装过就选中它，没装过就报出缺的是哪个。`-all` 发行包取同样的版本号。文件只从当前目录读取，`.vfox.toml` 里写的版本优先。见 [versions.md](versions.md#wrapper-项目)。
+- `hooks/fingerprint.lua` 在安装或链接后记下安装的 launcher jar：`lib/gradle-launcher.properties` 里指定的那个（`jarFile=gradle-launcher-9.8.2.jar`，9.4.0 起），文件不存在时（9.4.0 之前的版本）则是 `lib/gradle-launcher-<版本>.jar`。`vfox use` 和 `vfox doctor` 会再读一次，安装包在原地被换掉或损坏时警告，用 `vfox install --reinstall` 恢复。只有这个 jar 能打开时才记录事实，所以 jar 被删掉会报告为无法读取（unreadable）。发行包自己不会改变，所以这只会在安装目录被换掉或损坏时触发；链接进来的 SDK 变了只是提示（info），因为 vfox 并不拥有它。只读一个小文件，不起进程，不走网络。
+- `hooks/parse_legacy_file.lua` 读取 wrapper 项目固定下来的 Gradle：`gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl`，在 `PLUGIN.legacyFilenames` 里声明。wrapper 固定的是某一个确切版本，所以不管解析策略是什么，都原样返回：装过就选中它，没装过就不报告它。`-all` 发行包取同样的版本号。文件只从当前目录读取，`.vfox.toml` 里写的版本优先。见 [versions.md](versions.md#wrapper-项目)。
 - Foojay toolchain 插件下载的是 JDK，不是 Gradle，和本插件也没有关系。见 [java-toolchains.md](java-toolchains.md)。
 - 不发行 Gradle 的管理器不需要任何适配：比如 nvm 只管 Node.js。
 
@@ -83,8 +83,9 @@ vfox plugin test . --file tests/pre_install_test.lua
 - `available_test.lua` 读取 `tests/fixtures/versions.json`，检查得到的列表：所有正式版本都在，也没有其他构建；尽管服务按日期排列，结果仍从新到旧；只向 services.gradle.org 发一次请求。它还覆盖两条错误：状态码不是 200 或者请求失败时的那一条，以及回应里没有任何正式版本时的那一条。
 - `pre_install_test.lua` 用一张按地址索引的表来回答校验和请求，并按顺序断言钩子请求了哪些地址。它覆盖有镜像和没有镜像时的地址、User-Agent、摘要文件的各种写法，以及请求的每一种结果：200、404、其他状态码和网络失败。对镜像的 404，它还覆盖 services.gradle.org 随后可能给出的各种回应，以及镜像的其他失败不会走到这一步。
 - `env_keys_test.lua` 和 `util_test.lua` 覆盖 `EnvKeys` 和版本比较。
-- `detect_test.lua` 覆盖 `Detect` 的版本解析和扫描起点（`util:parse_version_from_dirname`、`util:parse_version_from_launcher`、`util:is_valid_version_name`、`util:detect_roots`），再用一台假机器实际运行 `Detect`（SDKMAN!、mise、asdf、`/opt`、目录名里没有版本的系统安装，以及一个完整和一个没下完的 wrapper 下载）。它在 `test.load()` 之后再桩掉 `io.popen` 和 `io.open`，所以加载插件本身读的还是真实文件。核心认识 `Detect` 钩子时（vfox 1.1.0+）走测试代理调用它，不认识时直接加载 `hooks/detect.lua`，所以这个文件在 1.0.13 和 1.1.0 上都能过。
+- `detect_test.lua` 覆盖 `Detect` 的版本解析和扫描起点（`util:parse_version_from_dirname`、`util:parse_version_from_launcher`、`util:is_valid_version_name`、`util:detect_roots`），再用一台假机器实际运行 `Detect`（SDKMAN! 的链接、mise 的真实目录（链接不算版本）、Homebrew 的 libexec、asdf、`/opt` 和 `/opt/gradle`、目录名里没有版本的系统安装、`GRADLE_HOME`，以及一个完整和一个没下完的 wrapper 下载）。`detect_windows_test.lua` 用 `os = "windows"` 运行它，检查交给 `io.popen` 的每一条命令：路径都带双引号，含 `%` 的路径不出现，lib 用 `dir /b` 列出，mise 用 `dir /b /ad-l`，以及 Scoop、Chocolatey 和 `GRADLE_HOME` 的根。它在 `test.load()` 之后再桩掉 `io.popen` 和 `io.open`，所以加载插件本身读的还是真实文件。核心认识 `Detect` 钩子时（vfox 1.1.0+）走测试代理调用它，不认识时直接加载 `hooks/detect.lua`，所以这个文件在 1.0.13 和 1.1.0 上都能过。
 - `fingerprint_test.lua` 和 `parse_legacy_file_test.lua` 用同样的方式覆盖新增的两个钩子：桩掉 `io.open`、代理或直接加载二选一，以及用临时文件构造 wrapper properties 的各种 legacy 场景（`-bin` 和 `-all`、转义和未转义的地址、镜像、候选版、Windows 换行，以及没有地址的文件）。Test Plugin 工作流和开发容器固定的都是 vfox 1.1.0（带来了 `Detect` 和 `Fingerprint` 钩子）。
+- `fingerprint_test.lua` 还覆盖 9.4.0 之前的版本（jar 由版本名决定），以及被删掉的 jar（不记录任何东西）。`metadata_test.lua` 检查每个版本管理器的路径会得到哪条盖住提示：vfox 会打印所有匹配的提示。
 
 测试看不到所在机器的环境：`os.getenv` 对 `VFOX_GRADLE_MIRRORS` 的回答来自 `pre_install_test.lua` 里的一张表，它为每个用例设置镜像，所以你自己 Shell 里的镜像不会影响测试。gopher-lua 1.1.1 会丢失被闭包在 `pcall` 之后赋值的 `local x = nil`：外层作用域读到的仍是 `nil`。这就是 HTTP 函数读取的状态保存在表字段里的原因。
 

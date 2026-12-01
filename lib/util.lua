@@ -133,12 +133,26 @@ local function join_path(osType, a, b)
     return (a:gsub("[/\\]+$", "")) .. sep .. b
 end
 
-local function add_root(roots, seen, path, kind, note, nested)
-    if path == nil or path == "" or seen[path] then
+--- Adds a scan root once for each kind and path. `options` may set `nested`,
+--- `skip_links` and `subdir`, as Util:detect_roots describes.
+local function add_root(roots, seen, path, kind, note, options)
+    if path == nil or path == "" then
         return
     end
-    seen[path] = true
-    table.insert(roots, { path = path, kind = kind, note = note, nested = nested or false })
+    local key = kind .. " " .. path
+    if seen[key] then
+        return
+    end
+    seen[key] = true
+    options = options or {}
+    table.insert(roots, {
+        path = path,
+        kind = kind,
+        note = note,
+        nested = options.nested or false,
+        skip_links = options.skip_links or false,
+        subdir = options.subdir,
+    })
 end
 
 --- Where mise keeps its data: MISE_DATA_DIR, else XDG_DATA_HOME/mise,
@@ -184,19 +198,159 @@ local function asdf_data_dir(osType, env, home)
     return dir
 end
 
+-- The escapes of JSON that stand for one character; \uXXXX is handled apart.
+local JSON_ESCAPES = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+local HEX_DIGITS = "0123456789abcdef"
+
+--- The UTF-8 bytes of a code point below 0x110000 that is not a surrogate.
+--- @param code integer
+--- @return string
+local function utf8_bytes(code)
+    if code < 0x80 then
+        return string.char(code)
+    elseif code < 0x800 then
+        return string.char(0xC0 + math.floor(code / 0x40), 0x80 + code % 0x40)
+    elseif code < 0x10000 then
+        return string.char(0xE0 + math.floor(code / 0x1000), 0x80 + math.floor(code / 0x40) % 0x40, 0x80 + code % 0x40)
+    end
+    return string.char(
+        0xF0 + math.floor(code / 0x40000),
+        0x80 + math.floor(code / 0x1000) % 0x40,
+        0x80 + math.floor(code / 0x40) % 0x40,
+        0x80 + code % 0x40
+    )
+end
+
+--- The four hex digits at `pos` of `text` as a number, or nil where they are not.
+--- @param text string
+--- @param pos integer
+--- @return integer|nil
+local function hex4(text, pos)
+    local digits = text:sub(pos, pos + 3):lower()
+    if #digits ~= 4 or digits:find("[^0123456789abcdef]") ~= nil then
+        return nil
+    end
+    local value = 0
+    for i = 1, 4 do
+        value = value * 16 + (HEX_DIGITS:find(digits:sub(i, i), 1, true) - 1)
+    end
+    return value
+end
+
+--- The string value of `key` in a JSON object, or nil. Scoop writes its config
+--- with ConvertTo-Json, which doubles the backslashes of a path, and Windows
+--- PowerShell 5.1 writes some characters as \uXXXX (& for &). Each escape
+--- decodes to the character it stands for, and a surrogate pair to one character.
+--- The key is matched without regard to case, as PowerShell matches it. A
+--- malformed value gives nil.
+--- @param text string
+--- @param key string
+--- @return string|nil
+function Util:json_string(text, key)
+    if type(text) ~= "string" or type(key) ~= "string" or key == "" then
+        return nil
+    end
+    local pattern = '"' .. key:lower():gsub("%p", "%%%0") .. '"%s*:%s*"'
+    local _, quote_end = text:lower():find(pattern)
+    if quote_end == nil then
+        return nil
+    end
+    local value = {}
+    local i = quote_end + 1
+    while i <= #text do
+        local char = text:sub(i, i)
+        if char == '"' then
+            return table.concat(value)
+        end
+        if char ~= "\\" then
+            table.insert(value, char)
+            i = i + 1
+        elseif text:sub(i + 1, i + 1) == "u" then
+            local code = hex4(text, i + 2)
+            if code == nil then
+                return nil
+            end
+            i = i + 6
+            if code >= 0xD800 and code <= 0xDBFF then
+                -- The high half of a surrogate pair; its low half is the next \uXXXX.
+                local low = text:sub(i, i + 1) == "\\u" and hex4(text, i + 2) or nil
+                if low == nil or low < 0xDC00 or low > 0xDFFF then
+                    return nil
+                end
+                code = 0x10000 + (code - 0xD800) * 0x400 + (low - 0xDC00)
+                i = i + 6
+            elseif code >= 0xDC00 and code <= 0xDFFF then
+                return nil
+            end
+            table.insert(value, utf8_bytes(code))
+        elseif JSON_ESCAPES[text:sub(i + 1, i + 1)] ~= nil then
+            table.insert(value, JSON_ESCAPES[text:sub(i + 1, i + 1)])
+            i = i + 2
+        else
+            return nil
+        end
+    end
+    return nil
+end
+
+--- The files Scoop reads its config from, in the order it looks at them; it uses
+--- the first that exists. That is config.json in its root (a portable install
+--- keeps it there), then config.json in %XDG_CONFIG_HOME%\scoop, or in
+--- ~\.config\scoop. The root is SCOOP, or ~\scoop.
+--- @param env table<string, string|nil>
+--- @param home string|nil the user's profile folder
+--- @return string[]
+function Util:scoop_config_paths(env, home)
+    local root = env.SCOOP
+    if root == nil or root == "" then
+        root = join_path("windows", home, "scoop")
+    end
+    local config_home = env.XDG_CONFIG_HOME
+    if config_home == nil or config_home == "" then
+        config_home = join_path("windows", home, ".config")
+    end
+    local paths = {}
+    if root ~= nil then
+        table.insert(paths, join_path("windows", root, "config.json"))
+    end
+    if config_home ~= nil then
+        table.insert(paths, join_path("windows", config_home, "scoop\\config.json"))
+    end
+    return paths
+end
+
+-- The Scoop apps that hold a Gradle: gradle-bin in the Main bucket, and gradle4
+-- to gradle7 in Versions. `gradle` is the app earlier versions of the plugin read.
+local SCOOP_APPS = { "gradle", "gradle-bin", "gradle4", "gradle5", "gradle6", "gradle7" }
+
+-- mise keeps the versions in installs/gradle, with links named 8, 8.14 and
+-- latest next to them: only the real directories are versions.
+local MISE_ROOT = { nested = true, skip_links = true }
+
+-- A Homebrew keg holds a bin/gradle wrapper; the Gradle home is the libexec
+-- next to it, which has the lib that the launcher jar is read from.
+local HOMEBREW_ROOT = { subdir = "libexec" }
+
 --- Roots to scan for existing Gradle installations, for `vfox link --detect`.
 --- `env` maps variable names to values (nil where unset), so tests can pass a
---- table instead of the real environment.
---- Each root is `{ path, kind, note }` where kind is "container" (each immediate
---- child may be a Gradle home), "home" (itself may be one), or "wrapper" (a
---- `wrapper/dists` directory whose grandchildren may be). A container with
---- `nested` also checks one level deeper, for managers whose version directory
---- holds the home in a subdirectory instead of being the home itself.
+--- table instead of the real environment. `settings` holds the values the plugin
+--- reads from files: `scoop_root_path` (the `root_path` in Scoop's config) and
+--- `scoop_global_path` (its `global_path`).
+--- Each root is `{ path, kind, note, nested, skip_links, subdir }`. The kind is
+--- "container" (each immediate child may be a Gradle home), "home" (the path
+--- itself may be one), or "wrapper" (a `wrapper/dists` directory whose
+--- grandchildren may be). The options of a container:
+---   nested      also checks one level deeper, for managers whose version
+---               directory holds the home in a subdirectory instead of being
+---               the home itself
+---   skip_links  lists real directories only (MISE_ROOT)
+---   subdir      the home is this subdirectory of each child (HOMEBREW_ROOT)
 --- @param osType string "linux", "darwin" or "windows"
 --- @param env table<string, string|nil>
 --- @return table
-function Util:detect_roots(osType, env)
+function Util:detect_roots(osType, env, settings)
     env = env or {}
+    settings = settings or {}
     local roots = {}
     local seen = {}
     local windows = osType == "windows"
@@ -217,23 +371,61 @@ function Util:detect_roots(osType, env)
             add_root(roots, seen, join_path(osType, base, "Gradle"), "container", "via an installer")
         end
         add_root(roots, seen, "C:\\Gradle", "container", "in C:\\Gradle")
+        -- Scoop keeps each app's versions in apps\<app>\<version>: under SCOOP
+        -- (else root_path of Scoop's config, else ~\scoop). A global install goes
+        -- under SCOOP_GLOBAL, else under global_path of the same config, else under
+        -- %ProgramData%\scoop.
         local scoop = env.SCOOP
+        if scoop == nil or scoop == "" then
+            scoop = settings.scoop_root_path
+        end
         if (scoop == nil or scoop == "") and home ~= nil and home ~= "" then
             scoop = join_path(osType, home, "scoop")
         end
-        if scoop ~= nil and scoop ~= "" then
-            add_root(roots, seen, join_path(osType, scoop, "apps\\gradle"), "container", "via Scoop")
+        local scoop_global = env.SCOOP_GLOBAL
+        if scoop_global == nil or scoop_global == "" then
+            scoop_global = settings.scoop_global_path
+        end
+        if scoop_global == nil or scoop_global == "" then
+            local program_data = env.ProgramData
+            if program_data == nil or program_data == "" then
+                program_data = "C:\\ProgramData"
+            end
+            scoop_global = join_path(osType, program_data, "scoop")
+        end
+        for _, app in ipairs(SCOOP_APPS) do
+            add_root(roots, seen, join_path(osType, scoop, "apps\\" .. app), "container", "via Scoop")
+            add_root(roots, seen, join_path(osType, scoop_global, "apps\\" .. app), "container", "via Scoop (global)")
+        end
+        -- Chocolatey installs under ChocolateyInstall; C:\ProgramData\chocolatey is its default.
+        local choco = env.ChocolateyInstall
+        if choco ~= nil and choco ~= "" then
+            add_root(roots, seen, join_path(osType, choco, "lib\\gradle\\tools"), "container", "via Chocolatey")
         end
         add_root(roots, seen, "C:\\ProgramData\\chocolatey\\lib\\gradle\\tools", "container", "via Chocolatey")
         local mise_data = mise_data_dir(osType, env, home)
         if env.MISE_INSTALLS_DIR ~= nil and env.MISE_INSTALLS_DIR ~= "" then
-            add_root(roots, seen, join_path(osType, env.MISE_INSTALLS_DIR, "gradle"), "container", "via mise", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, env.MISE_INSTALLS_DIR, "gradle"),
+                "container",
+                "via mise",
+                MISE_ROOT
+            )
         elseif mise_data ~= nil and mise_data ~= "" then
-            add_root(roots, seen, join_path(osType, mise_data, "installs\\gradle"), "container", "via mise", true)
+            add_root(roots, seen, join_path(osType, mise_data, "installs\\gradle"), "container", "via mise", MISE_ROOT)
         end
         local asdf_data = asdf_data_dir(osType, env, home)
         if asdf_data ~= nil and asdf_data ~= "" then
-            add_root(roots, seen, join_path(osType, asdf_data, "installs\\gradle"), "container", "via asdf", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, asdf_data, "installs\\gradle"),
+                "container",
+                "via asdf",
+                { nested = true }
+            )
         end
         local local_app_data = env.LOCALAPPDATA
         if (local_app_data == nil or local_app_data == "") and home ~= nil and home ~= "" then
@@ -263,27 +455,56 @@ function Util:detect_roots(osType, env)
         if sdkman ~= nil and sdkman ~= "" then
             add_root(roots, seen, join_path(osType, sdkman, "candidates/gradle"), "container", "via SDKMAN!")
         end
-        add_root(roots, seen, "/opt/homebrew/Cellar/gradle", "container", "via Homebrew")
-        add_root(roots, seen, "/usr/local/Cellar/gradle", "container", "via Homebrew")
-        add_root(roots, seen, "/home/linuxbrew/.linuxbrew/Cellar/gradle", "container", "via Homebrew")
+        add_root(roots, seen, "/opt/homebrew/Cellar/gradle", "container", "via Homebrew", HOMEBREW_ROOT)
+        add_root(roots, seen, "/usr/local/Cellar/gradle", "container", "via Homebrew", HOMEBREW_ROOT)
+        add_root(roots, seen, "/home/linuxbrew/.linuxbrew/Cellar/gradle", "container", "via Homebrew", HOMEBREW_ROOT)
         if home ~= nil and home ~= "" then
-            add_root(roots, seen, join_path(osType, home, ".linuxbrew/Cellar/gradle"), "container", "via Homebrew")
+            add_root(
+                roots,
+                seen,
+                join_path(osType, home, ".linuxbrew/Cellar/gradle"),
+                "container",
+                "via Homebrew",
+                HOMEBREW_ROOT
+            )
         end
         local mise_data = mise_data_dir(osType, env, home)
         if env.MISE_INSTALLS_DIR ~= nil and env.MISE_INSTALLS_DIR ~= "" then
-            add_root(roots, seen, join_path(osType, env.MISE_INSTALLS_DIR, "gradle"), "container", "via mise", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, env.MISE_INSTALLS_DIR, "gradle"),
+                "container",
+                "via mise",
+                MISE_ROOT
+            )
         elseif mise_data ~= nil and mise_data ~= "" then
-            add_root(roots, seen, join_path(osType, mise_data, "installs/gradle"), "container", "via mise", true)
+            add_root(roots, seen, join_path(osType, mise_data, "installs/gradle"), "container", "via mise", MISE_ROOT)
         end
         local asdf_data = asdf_data_dir(osType, env, home)
         if asdf_data ~= nil and asdf_data ~= "" then
-            add_root(roots, seen, join_path(osType, asdf_data, "installs/gradle"), "container", "via asdf", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, asdf_data, "installs/gradle"),
+                "container",
+                "via asdf",
+                { nested = true }
+            )
         end
         add_root(roots, seen, "/opt", "container", "in /opt")
         add_root(roots, seen, "/usr/local", "container", "in /usr/local")
-        add_root(roots, seen, "/usr/share/gradle", "home", "from the system package manager")
+        -- The Gradle manual unpacks to /opt/gradle/gradle-<version>, and on macOS
+        -- to /usr/local/gradle/gradle-<version>. A home sitting in those folders
+        -- itself is kept too.
+        add_root(roots, seen, "/opt/gradle", "container", "in /opt/gradle")
         add_root(roots, seen, "/opt/gradle", "home", "in /opt/gradle")
+        add_root(roots, seen, "/usr/local/gradle", "container", "in /usr/local/gradle")
         add_root(roots, seen, "/usr/local/gradle", "home", "in /usr/local/gradle")
+        add_root(roots, seen, "/usr/share/gradle", "home", "from the system package manager")
+        add_root(roots, seen, "/usr/share/java/gradle", "home", "from the Arch Linux package")
+        add_root(roots, seen, "/opt/local/share/java/gradle", "home", "from the MacPorts package")
+        add_root(roots, seen, "/snap/gradle/current/opt/gradle", "home", "from the snap package")
         local user_gradle = env.GRADLE_USER_HOME
         if (user_gradle == nil or user_gradle == "") and home ~= nil and home ~= "" then
             user_gradle = join_path(osType, home, ".gradle")
@@ -291,6 +512,12 @@ function Util:detect_roots(osType, env)
         if user_gradle ~= nil and user_gradle ~= "" then
             add_root(roots, seen, join_path(osType, user_gradle, "wrapper/dists"), "wrapper", "from a Gradle wrapper")
         end
+    end
+
+    -- GRADLE_HOME names a Gradle home directly, as the Gradle manual suggests setting it.
+    local gradle_home = env.GRADLE_HOME
+    if gradle_home ~= nil and gradle_home ~= "" then
+        add_root(roots, seen, gradle_home, "home", "from GRADLE_HOME")
     end
 
     return roots

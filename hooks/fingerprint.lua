@@ -12,18 +12,12 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
---- Records what identifies an installed Gradle: the launcher jar named in
---- lib/gradle-launcher.properties (jarFile=gradle-launcher-9.8.2.jar). The
---- distribution never changes itself after it is unpacked, so equal facts mean
---- the install is intact; a swapped or damaged lib directory shows up as drift
---- (or as unreadable), fixed by `vfox install --reinstall`.
---- One small file read, no processes, no network. Forward slashes work on
---- Windows too, so there is no separator handling.
-function PLUGIN:Fingerprint(ctx)
-    local path = ctx.path
-    if type(path) ~= "string" or path == "" then
-        return nil
-    end
+local util = require("util")
+
+--- The jar that lib/gradle-launcher.properties names
+--- (jarFile=gradle-launcher-9.8.2.jar), or nil where the file or the entry is
+--- missing. Releases before 9.4.0 have no such file.
+local function jar_from_properties(path)
     local file = io.open(path .. "/lib/gradle-launcher.properties", "r")
     if file == nil then
         return nil
@@ -36,9 +30,35 @@ function PLUGIN:Fingerprint(ctx)
         end
     end
     file:close()
-    if jar == nil then
+    return jar
+end
+
+--- Records what identifies an installed Gradle: its launcher jar. That is the
+--- jar lib/gradle-launcher.properties names, or lib/gradle-launcher-<version>.jar
+--- where the file does not name one (releases before 9.4.0, from 0.9 on).
+--- Facts are returned only while that jar can be opened, so a deleted jar or a
+--- damaged install shows up as drift (unreadable), fixed by
+--- `vfox install --reinstall`. An install whose jar cannot be found records
+--- nothing, and vfox does not check it. One small file read, no processes, no
+--- network. Forward slashes work on Windows too, so there is no separator handling.
+function PLUGIN:Fingerprint(ctx)
+    local path = ctx.path
+    if type(path) ~= "string" or path == "" then
         return nil
     end
+    local jar = jar_from_properties(path)
+    if jar == nil and util:is_valid_version_name(ctx.version) then
+        jar = "gradle-launcher-" .. ctx.version .. ".jar"
+    end
+    -- A jar name with a separator would open a file outside lib/.
+    if jar == nil or jar:find("[/\\]") ~= nil then
+        return nil
+    end
+    local file = io.open(path .. "/lib/" .. jar, "rb")
+    if file == nil then
+        return nil
+    end
+    file:close()
     return {
         facts = {
             launcher = jar,
