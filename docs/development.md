@@ -76,8 +76,7 @@ A few contracts that cost time to find:
 - `Available` raises where the answer names no final release, such as the page of a
   portal, or a list in another shape. An empty list that the hook returned would be kept
   for 12 hours as any other, and `search` and `latest` would find nothing until it
-  expired. vfox keeps nothing for a hook that fails (vfox 1.1.0). Unreleased: release
-  0.1.3 returns the empty list.
+  expired. vfox keeps nothing for a hook that fails (vfox 1.1.0).
 - `PreUse` returns nothing, and vfox matches what was typed against the installed
   releases itself, by the start of a number: `gradle@8` selects the newest 8.x
   installed, and `gradle@8.1` does not select 8.14.

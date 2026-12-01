@@ -33,7 +33,7 @@ Available versions:
  ...
 ```
 
-插件读取的是 Gradle 的版本服务 [services.gradle.org/versions/all](https://services.gradle.org/versions/all)，只保留标记为 `final` 的条目：540 条里有 180 条，从 0.7 到 9.9.3（2026-12-01）。服务按日期排列，所以 8.14.8 和 8.14.7 排在 9.9.2 和 9.9.1 之间，插件会按版本号把它们从新到旧重新排序。缺少的位数按 0 算：8.14 和 8.14.0 视为相等。第一项就是 `latest` 的含义。未发布：0.1.3 版读取的是页面 [gradle.org/releases](https://gradle.org/releases/)，页面改版后在上面一个版本也找不到，见 [troubleshooting.md](troubleshooting.md#no-available-version)。
+插件读取的是 Gradle 的版本服务 [services.gradle.org/versions/all](https://services.gradle.org/versions/all)，只保留标记为 `final` 的条目：540 条里有 180 条，从 0.7 到 9.9.3（2026-12-01）。服务按日期排列，所以 8.14.8 和 8.14.7 排在 9.9.2 和 9.9.1 之间，插件会按版本号把它们从新到旧重新排序。缺少的位数按 0 算：8.14 和 8.14.0 视为相等。第一项就是 `latest` 的含义。
 
 已安装的版本会标上 `(installed)`。在交互式终端里，搜索结果可以直接选一个并安装。vfox 会把结果缓存 12 小时，所以 Gradle 一分钟前才发布的版本可能还看不到：`vfox config cache.availableHookDuration 0` 可以关闭缓存。失败的搜索不会被缓存。搜索不经过[镜像](mirror.md)：版本列表永远来自 services.gradle.org。
 

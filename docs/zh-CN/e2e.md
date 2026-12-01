@@ -2,7 +2,7 @@
 
 [中文](e2e.md) | [English](../e2e.md)
 
-离线的 Lua 钩子测试（`tests/*_test.lua`，由 `vfox plugin test` 运行）在 **Test Plugin** 工作流里运行。端到端套件在容器里针对真实的 vfox 和真实的 gradle.org 运行，覆盖 Linux 和 Windows，各有 amd64 和 arm64；每个 vfox 渠道（`latest` 和 `main`）都有自己的一次性容器。CI 直接在标准 runner 上运行这套测试（Docker 加 `actions/setup-go` 提供的 Go）。本地则由仓库的开发容器在 Linux 上复现这一环境；Windows 上改用 Docker Compose runner 镜像，因为开发容器无法承载 Windows 容器镜像（见下文）。
+离线的 Lua 钩子测试（`tests/*_test.lua`，由 `vfox plugin test` 运行）在 **Test Plugin** 工作流里运行。端到端套件在容器里针对真实的 vfox 和真实的 services.gradle.org 运行，覆盖 Linux 和 Windows，各有 amd64 和 arm64；每个 vfox 渠道（`latest` 和 `main`）都有自己的一次性容器。CI 直接在标准 runner 上运行这套测试（Docker 加 `actions/setup-go` 提供的 Go）。本地则由仓库的开发容器在 Linux 上复现这一环境；Windows 上改用 Docker Compose runner 镜像，因为开发容器无法承载 Windows 容器镜像（见下文）。
 
 下面的章节说明怎样运行这套测试，页末的[套件验证什么](#套件验证什么)列出它检查的全部内容。
 
