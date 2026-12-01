@@ -139,4 +139,23 @@ local fallback = util:detect_roots("windows", { USERPROFILE = "C:\\Users\\me" },
 assert(has_root_at(fallback, "C:\\ProgramData\\scoop\\apps\\gradle7"), "ProgramData is the default")
 cases = cases + 5
 
+-- The user's apps: SCOOP wins, then the config's root_path, then ~\scoop.
+local env_root = util:detect_roots(
+    "windows",
+    { USERPROFILE = "C:\\Users\\me", SCOOP = "D:\\env-scoop" },
+    { scoop_root_path = "G:\\config-scoop" }
+)
+assert(has_root_at(env_root, "D:\\env-scoop\\apps\\gradle-bin"), "SCOOP should win")
+assert(not has_root_at(env_root, "G:\\config-scoop\\apps\\gradle-bin"), "root_path is read only without SCOOP")
+local config_root = util:detect_roots(
+    "windows",
+    { USERPROFILE = "C:\\Users\\me" },
+    { scoop_root_path = "G:\\config-scoop" }
+)
+assert(has_root_at(config_root, "G:\\config-scoop\\apps\\gradle-bin"), "root_path should be used")
+assert(not has_root_at(config_root, "C:\\Users\\me\\scoop\\apps\\gradle-bin"), "~\\scoop is only the fallback")
+local user_default = util:detect_roots("windows", { USERPROFILE = "C:\\Users\\me" }, {})
+assert(has_root_at(user_default, "C:\\Users\\me\\scoop\\apps\\gradle-bin"), "~\\scoop is the default")
+cases = cases + 5
+
 print("PASS: " .. cases .. " version comparison cases")

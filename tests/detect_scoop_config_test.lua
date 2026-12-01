@@ -86,12 +86,14 @@ local function by_version(list)
     return map
 end
 
--- Scoop's config in the user's profile names the global root. The backslashes of
--- the path are doubled, as ConvertTo-Json writes them.
+-- Scoop's config in the user's profile names the user's root and the global root.
+-- The backslashes of the paths are doubled, as ConvertTo-Json writes them.
 files["C:\\Users\\me\\.config\\scoop\\config.json"] =
-    '{\n    "global_path": "F:\\\\scoop-config-global",\n    "root_path": "C:\\\\Users\\\\me\\\\scoop"\n}\n'
+    '{\n    "global_path": "F:\\\\scoop-config-global",\n    "root_path": "G:\\\\scoop-user"\n}\n'
 files["F:\\scoop-config-global\\apps\\gradle7\\7.6.6\\bin\\gradle.bat"] = ""
 listings["F:\\scoop-config-global\\apps\\gradle7"] = "7.6.6\r\n"
+files["G:\\scoop-user\\apps\\gradle-bin\\9.9.3\\bin\\gradle.bat"] = ""
+listings["G:\\scoop-user\\apps\\gradle-bin"] = "9.9.3\r\n"
 
 local got = by_version(call_detect())
 assert(got["7.6.6"] ~= nil, "a global install in global_path should be found")
@@ -103,8 +105,18 @@ assert(
 assert(not mentions("ProgramData\\scoop"), "%ProgramData%\\scoop is only the fallback")
 cases = cases + 4
 
+-- root_path names the user's root, in place of ~\scoop.
+assert(got["9.9.3"] ~= nil, "root_path should locate the user's apps")
+assert(got["9.9.3"].path == "G:\\scoop-user\\apps\\gradle-bin\\9.9.3", "user path: " .. tostring(got["9.9.3"].path))
+assert(
+    mentions('dir /b /ad "G:\\scoop-user\\apps\\gradle-bin" 2>nul'),
+    "the user root is listed: " .. table.concat(commands, " | ")
+)
+assert(not mentions("C:\\Users\\me\\scoop\\apps"), "~\\scoop is only the fallback")
+cases = cases + 4
+
 -- A portable install keeps its config in its root, and Scoop reads that file alone:
--- the user's config, which names another root, is not looked at.
+-- the user's config, which names other roots, is not looked at.
 files["C:\\Users\\me\\scoop\\config.json"] = '{"global_path": "H:\\\\portable-global"}'
 files["H:\\portable-global\\apps\\gradle7\\7.4.2\\bin\\gradle.bat"] = ""
 listings["H:\\portable-global\\apps\\gradle7"] = "7.4.2\r\n"
@@ -117,7 +129,8 @@ assert(
 )
 assert(got["7.6.6"] == nil, "the user's config is not read when the portable one exists")
 assert(not mentions("F:\\scoop-config-global"), "the user's config is not read when the portable one exists")
-cases = cases + 4
+assert(not mentions("G:\\scoop-user"), "the user's root_path is not read when the portable config exists")
+cases = cases + 5
 
 io.popen = original_popen
 io.open = original_open

@@ -272,7 +272,8 @@ local HOMEBREW_ROOT = { subdir = "libexec" }
 --- Roots to scan for existing Gradle installations, for `vfox link --detect`.
 --- `env` maps variable names to values (nil where unset), so tests can pass a
 --- table instead of the real environment. `settings` holds the values the plugin
---- reads from files: `scoop_global_path`, the `global_path` in Scoop's config.
+--- reads from files: `scoop_root_path` (the `root_path` in Scoop's config) and
+--- `scoop_global_path` (its `global_path`).
 --- Each root is `{ path, kind, note, nested, skip_links, subdir }`. The kind is
 --- "container" (each immediate child may be a Gradle home), "home" (the path
 --- itself may be one), or "wrapper" (a `wrapper/dists` directory whose
@@ -309,9 +310,13 @@ function Util:detect_roots(osType, env, settings)
         end
         add_root(roots, seen, "C:\\Gradle", "container", "in C:\\Gradle")
         -- Scoop keeps each app's versions in apps\<app>\<version>: under SCOOP
-        -- (else ~\scoop). A global install goes under SCOOP_GLOBAL, else under the
-        -- global_path of Scoop's config, else under %ProgramData%\scoop.
+        -- (else root_path of Scoop's config, else ~\scoop). A global install goes
+        -- under SCOOP_GLOBAL, else under global_path of the same config, else under
+        -- %ProgramData%\scoop.
         local scoop = env.SCOOP
+        if scoop == nil or scoop == "" then
+            scoop = settings.scoop_root_path
+        end
         if (scoop == nil or scoop == "") and home ~= nil and home ~= "" then
             scoop = join_path(osType, home, "scoop")
         end

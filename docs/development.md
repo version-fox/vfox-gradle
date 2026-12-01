@@ -108,8 +108,9 @@ it.
   is not the home itself; a Homebrew keg's `libexec`), system and manual installs
   (`/usr/share/gradle`, `/usr/share/java/gradle`, `/opt`, `/opt/gradle`, `/usr/local`,
   `/usr/local/gradle`, `/opt/local/share/java/gradle`, `/snap/gradle/current/opt/gradle`,
-  `GRADLE_HOME`, `C:\Gradle`, Scoop's apps in the user and global roots (the global
-  one from `SCOOP_GLOBAL`, Scoop's `global_path` or `%ProgramData%\scoop`),
+  `GRADLE_HOME`, `C:\Gradle`, Scoop's apps in the user root (`SCOOP`, else Scoop's
+  `root_path`, else `~\scoop`) and in the global one (`SCOOP_GLOBAL`, else
+  `global_path`, else `%ProgramData%\scoop`),
   Chocolatey and WinGet packages), and the
   distributions a Gradle wrapper downloaded (`wrapper/dists`, only finished ones
   with `.zip.ok`). Each entry is the directory `EnvKeys` expects (`GRADLE_HOME`),

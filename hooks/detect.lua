@@ -149,14 +149,14 @@ local function read_file(path)
     return content
 end
 
--- Scoop's global_path, from the config file Scoop reads (Windows): the first of
--- util:scoop_config_paths that exists is the one, and nil where it has no value.
-local function scoop_global_setting(env)
+-- The text of the config file Scoop reads (Windows): the first of
+-- util:scoop_config_paths that exists, or nil where none does.
+local function scoop_config_text(env)
     local home = env.USERPROFILE or env.HOME
     for _, path in ipairs(util:scoop_config_paths(env, home)) do
         local text = read_file(path)
         if text ~= nil then
-            return util:json_string(text, "global_path")
+            return text
         end
     end
     return nil
@@ -218,8 +218,13 @@ function PLUGIN:Detect(ctx)
         ["ProgramFiles(x86)"] = os.getenv("ProgramFiles(x86)"),
     }
     local settings = {}
+    local scoop_config = nil
     if is_windows() then
-        settings.scoop_global_path = scoop_global_setting(env)
+        scoop_config = scoop_config_text(env)
+    end
+    if scoop_config ~= nil then
+        settings.scoop_root_path = util:json_string(scoop_config, "root_path")
+        settings.scoop_global_path = util:json_string(scoop_config, "global_path")
     end
     local roots = util:detect_roots(RUNTIME.osType, env, settings)
 
