@@ -183,13 +183,14 @@ supported.
   with a Gradle wrapper (`./gradlew`) downloads the Gradle it names, and the
   `gradle` command is not involved in that download. In the project root (where
   `gradle/wrapper/gradle-wrapper.properties` is), though, `gradle` follows the
-  wrapper's `distributionUrl` when that release is installed: no `vfox use`
+  wrapper's `distributionUrl` when that release is installed (vfox 1.1.0 or later): no `vfox use`
   needed. A version named in `.vfox.toml` wins. See
   [versions.md](versions.md#wrapper-projects).
 - **`gradle --version` shows another Gradle than the one you selected.** `vfox use`
   without `--global` or `--project` applies to the current shell only, and a
   `gradle` in an earlier directory of the `PATH` wins. `vfox current gradle` shows
-  what vfox has selected, `no current version of gradle` when it is nothing.
+  the release `vfox use` has selected and ignores a wrapper file; it prints
+  `no current version of gradle` when nothing is selected.
 - **A build downloaded a JDK although vfox has installed it.** Gradle looks for
   installed JDKs in a fixed set of places, and vfox's directories are not among them,
   see [java-toolchains.md](java-toolchains.md#gradle-does-not-look-in-vfoxs-directories).

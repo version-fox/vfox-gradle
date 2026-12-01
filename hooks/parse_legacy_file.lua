@@ -57,8 +57,8 @@ end
 --- gradle/wrapper/gradle-wrapper.properties, e.g.
 --- https\: //services.gradle.org/distributions/gradle-8.7-bin.zip.
 --- The wrapper pins one exact release, so it is returned as is whatever the
---- resolution strategy: vfox selects it when installed, and names what is
---- missing when it is not. A -all distribution takes the same version (the
+--- resolution strategy: vfox selects it when installed, and reports nothing
+--- when it is not. A -all distribution takes the same version (the
 --- plugin installs -bin). Where the file has no readable URL, nothing is
 --- returned and vfox carries on as if the file were not there.
 function PLUGIN:ParseLegacyFile(ctx)

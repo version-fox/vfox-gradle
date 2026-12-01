@@ -6,6 +6,46 @@ What changed in each release, as a user notices it. GitHub's
 [release pages](https://github.com/version-fox/vfox-gradle/releases) list the
 releases.
 
+## Unreleased
+
+- Windows: `vfox link --detect gradle` no longer runs part of a directory name as a
+  command. Releases 0.1.3 and 0.1.4 quoted a path only when it had a space, so a
+  folder such as `C:\Gradle\a&b` could run commands with the rights of the user who
+  ran vfox. Every path is quoted now, and a path with `%` or a double quote is not
+  searched. See
+  [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm).
+- Windows: a Gradle in a folder without a version in its name is found from the
+  version of its launcher jar, which the search could not list before.
+- `vfox link --detect gradle` links each mise release to its own folder. mise's
+  links `8`, `8.14` and `latest` are no longer taken for releases, so a link does
+  not move to a newer release when mise installs one. See
+  [#14](https://github.com/version-fox/vfox-gradle/issues/14).
+- Homebrew: the link is the keg's `libexec`, the directory with the Gradle `lib`,
+  named by its release instead of the keg's name such as `9.7.0_1`. See
+  [#17](https://github.com/version-fox/vfox-gradle/issues/17).
+- `vfox link --detect gradle` also finds Gradle in the Gradle manual's `/opt/gradle`
+  and `/usr/local/gradle`, Arch's `/usr/share/java/gradle`, MacPorts'
+  `/opt/local/share/java/gradle`, the snap's `/snap/gradle/current/opt/gradle` and
+  `GRADLE_HOME`. On Windows it also finds Scoop's `gradle-bin` and `gradle4` to
+  `gradle7` apps, including global installs, and Chocolatey under
+  `ChocolateyInstall`. See
+  [#16](https://github.com/version-fox/vfox-gradle/issues/16).
+- `vfox doctor` checks installs of releases before 9.4.0 (8.x and older) too: it
+  records the launcher jar of each install and reports a deleted jar as drift.
+  Installs made before this release record nothing, so they are checked once they
+  are installed again. See
+  [#15](https://github.com/version-fox/vfox-gradle/issues/15).
+- The hints vfox shows for another `gradle` name one place per Gradle, and their
+  commands work: `sdk uninstall gradle <version>`, `mise uninstall gradle@<version>`
+  and `asdf uninstall gradle <version>`. The WinGet hint no longer names a package
+  that does not exist, and the catch-all hint for any other `gradle` is gone. See
+  [#18](https://github.com/version-fox/vfox-gradle/issues/18).
+- The docs say that wrapper projects need vfox 1.1.0 or later, that `vfox current`
+  ignores the wrapper, that `ctx.path` depends on the scope of `vfox use`, and that
+  a pinned release which is not installed is not reported. An alias and its plugin
+  can both take the shared link `~/.vfox/sdks/gradle`. See
+  [#19](https://github.com/version-fox/vfox-gradle/issues/19).
+
 ## 0.1.4 (2026-12-01)
 
 - `vfox search gradle` and `gradle@latest` work again. Release 0.1.3 reads the
@@ -45,7 +85,8 @@ releases.
   Needs vfox 1.1.0 or later; older vfox ignores the hook file.
 - In a wrapper project directory, `gradle` follows the wrapper's
   `distributionUrl` when that release is installed (`ParseLegacyFile`; a version
-  named in `.vfox.toml` wins). See
+  named in `.vfox.toml` wins). Needs vfox 1.1.0 or later; older vfox keeps the
+  release `vfox use` selected. See
   [versions.md](versions.md#wrapper-projects).
 - The hook tests run on vfox 1.1.0: the Test Plugin workflow and the dev
   container pin 1.1.0, which brings the `Detect` and `Fingerprint` hooks.

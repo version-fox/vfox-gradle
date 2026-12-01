@@ -70,3 +70,5 @@ vfox use --global gradle@8.7     # 之后新开的所有 Shell
 ## Wrapper 项目
 
 Gradle wrapper 把版本固定在 `gradle/wrapper/gradle-wrapper.properties`（`distributionUrl`）里。在有这个文件的项目目录里，`gradle` 会跟随这个版本：装着 8.7 和 9.8.2 时，固定 8.7 的 wrapper 会选中 8.7，不需要任何 `vfox use`。`.vfox.toml` 里写的版本优先于 wrapper 文件；文件只从当前目录读取。`-all` 发行包取同样的版本号（插件装的是 `-bin`）；候选版或快照的地址会原样返回，安装它可能像手动装一个不存在的版本名一样失败。`./gradlew` 不受影响：它仍然下载并运行自己的 Gradle。
+
+跟随 wrapper 需要 vfox 1.1.0 或更高版本；旧版 vfox 会让 `gradle` 停留在 `vfox use` 选中的版本。固定的版本没有装时不会被报告：选择保持不变，`vfox doctor` 也不提它。

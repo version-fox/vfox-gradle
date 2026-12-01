@@ -80,9 +80,12 @@ A few contracts that cost time to find:
 - `PreUse` returns nothing, and vfox matches what was typed against the installed
   releases itself, by the start of a number: `gradle@8` selects the newest 8.x
   installed, and `gradle@8.1` does not select 8.14.
-- `EnvKeys` gets `ctx.path`, which is the link `~/.vfox/sdks/gradle` that vfox
-  keeps pointed at the release in use, so `GRADLE_HOME` has the same value whichever
-  release is selected. It sets `GRADLE_HOME` and `PATH`, nothing like `JAVA_HOME`.
+- `EnvKeys` gets `ctx.path`, the link that vfox keeps pointed at the release in use
+  for the scope of `vfox use`: `~/.vfox/tmp/<shell>/gradle` for `--session` (the
+  default), `~/.vfox/sdks/gradle` for `--global`, and `<project>/.vfox/sdks/gradle`
+  for `--project`. Within one scope `GRADLE_HOME` has the same value whichever
+  release is selected; across scopes it does not. It sets `GRADLE_HOME` and `PATH`,
+  nothing like `JAVA_HOME`.
 - The zip holds one directory, `gradle-<version>`, and vfox finds it by itself:
   `PostInstall` has nothing to do. `bin/gradle` keeps its execute bit through the
   unpacking.
@@ -100,33 +103,40 @@ it.
 ## vfox 1.1.0 hooks, and the wrapper file
 
 - `hooks/detect.lua` reports the Gradle installations vfox did not install, for
-  `vfox link --detect gradle`: SDKMAN!, Homebrew, mise and asdf candidates
-  (`installs/gradle`, one level deeper where the version directory is not the
-  home itself), system and manual installs (`/usr/share/gradle`, `/opt`,
-  `C:\Gradle`, Scoop, Chocolatey, WinGet packages), and the distributions a
-  Gradle wrapper downloaded (`wrapper/dists`, only finished ones with `.zip.ok`).
-  Each entry is the directory `EnvKeys` expects (`GRADLE_HOME`), named as
-  `vfox search` names it ("8.7", "9.8.2"), with a note saying where it was
+  `vfox link --detect gradle`: SDKMAN!, Homebrew, mise and asdf candidates (mise's
+  directories that are not links, and one level deeper where the version directory
+  is not the home itself; a Homebrew keg's `libexec`), system and manual installs
+  (`/usr/share/gradle`, `/usr/share/java/gradle`, `/opt`, `/opt/gradle`, `/usr/local`,
+  `/usr/local/gradle`, `/opt/local/share/java/gradle`, `/snap/gradle/current/opt/gradle`,
+  `GRADLE_HOME`, `C:\Gradle`, Scoop, Chocolatey and WinGet packages), and the
+  distributions a Gradle wrapper downloaded (`wrapper/dists`, only finished ones
+  with `.zip.ok`). Each entry is the directory `EnvKeys` expects (`GRADLE_HOME`),
+  named as `vfox search` names it ("8.7", "9.8.2"), with a note saying where it was
   found. The version comes from the directory name ("gradle-8.7", "8.7",
   "gradle-9.5.1-bin") or, where the name carries none, from
   `lib/gradle-launcher-<version>.jar`. Duplicates collapse to the first hit, and
-  vfox skips what is already installed or linked.
+  vfox skips what is already installed or linked. On Windows every path goes to
+  `cmd` in double quotes, and a path with `%` or a double quote is not listed
+  (GHSA-c5q7-hrr6-gvrm).
 - `PLUGIN.shadowHints` in `metadata.lua` tells vfox what to say when another
   `gradle` shadows the selected one. Detecting the shadowing is done by vfox for
   every plugin; there is no `PATH` scan in `PreUse`. See
   [troubleshooting.md](troubleshooting.md#another-gradle-shadows-the-one-vfox-selected).
-- `hooks/fingerprint.lua` records the launcher jar named in
-  `lib/gradle-launcher.properties` (`jarFile=gradle-launcher-9.8.2.jar`) right
-  after an install or a link. `vfox use` and `vfox doctor` read it again and
-  warn when the install changed in place, with `vfox install --reinstall` as the
-  way out. The distribution never changes itself, so this only fires on a
-  swapped or damaged install; a linked SDK that changed is an info notice, since
-  vfox does not own it. One small file read, no processes, no network.
+- `hooks/fingerprint.lua` records the launcher jar of an install right after an
+  install or a link: the one `lib/gradle-launcher.properties` names
+  (`jarFile=gradle-launcher-9.8.2.jar`, from 9.4.0 on), or
+  `lib/gradle-launcher-<version>.jar` where the file does not exist (releases
+  before 9.4.0). `vfox use` and `vfox doctor` read it again and warn when the
+  install changed in place, with `vfox install --reinstall` as the way out. Facts
+  are returned only while that jar can be opened, so a deleted jar shows as an
+  unreadable launcher. The distribution never changes itself, so this only fires
+  on a swapped or damaged install; a linked SDK that changed is an info notice,
+  since vfox does not own it. One small file read, no processes, no network.
 - `hooks/parse_legacy_file.lua` reads the Gradle a wrapper project pins: the
   `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties`, declared in
   `PLUGIN.legacyFilenames`. The wrapper pins one exact release, so it is
   returned as is whatever the resolution strategy: vfox selects it when
-  installed, and names what is missing when it is not. A `-all` distribution
+  installed, and reports nothing when it is not. A `-all` distribution
   takes the same version. The file is read from the current directory only, and
   a version named in `.vfox.toml` wins. See [versions.md](versions.md#wrapper-projects).
 - The Foojay toolchain plugin downloads JDKs, not Gradle, and takes no part in
@@ -175,8 +185,13 @@ that returns a bare string where vfox wants a table fails the test.
 - `detect_test.lua` covers the version parsing and the roots of `Detect`
   (`util:parse_version_from_dirname`, `util:parse_version_from_launcher`,
   `util:is_valid_version_name`, `util:detect_roots`), then runs `Detect` itself
-  against a faked machine (SDKMAN!, mise, asdf, `/opt`, a version-less system
-  install, and a finished plus an unfinished wrapper download). It stubs
+  against a faked machine: SDKMAN! with its links, mise's real directories (its
+  links are not versions), Homebrew's libexec, asdf, `/opt` and `/opt/gradle`, a
+  version-less system install, `GRADLE_HOME`, and a finished plus an unfinished
+  wrapper download. `detect_windows_test.lua` runs it with `os = "windows"` and
+  checks each command it hands to `io.popen`: a path in double quotes, no path with
+  `%`, `dir /b` for lib, `dir /b /ad-l` for mise, and the Scoop, Chocolatey and
+  `GRADLE_HOME` roots. It stubs
   `io.popen` and `io.open` after `test.load()`, so the plugin loading itself
   still reads the real files. Where the core knows the `Detect` hook (vfox
   1.1.0+) it calls it through the test proxy, otherwise it loads
@@ -187,6 +202,10 @@ that returns a bare string where vfox wants a table fails the test.
   `-all`, escaped and unescaped URLs, mirrors, release candidates, Windows line
   endings, and files with no URL). The Test Plugin workflow and the dev
   container pin vfox 1.1.0, which brings the `Detect` and `Fingerprint` hooks.
+  `fingerprint_test.lua` also covers releases before 9.4.0, where the version names
+  the jar, and a deleted jar, which records nothing. `metadata_test.lua` checks
+  which shadow hint each manager's path gets, since vfox prints every hint that
+  matches.
 
 The tests do not see the environment of the machine: `os.getenv` answers for
 `VFOX_GRADLE_MIRRORS` from a table in `pre_install_test.lua`, which sets the mirror

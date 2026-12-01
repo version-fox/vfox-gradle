@@ -56,7 +56,7 @@ vfox install gradle-dev@8.7
 vfox remove -y gradle-dev            # 只删除 gradle-dev 和它装的内容
 ```
 
-别名有自己的已安装版本列表，`vfox list` 会把两者分开显示，但 `GRADLE_HOME` 指向的链接 `~/.vfox/sdks/gradle` 对两者是同一个：vfox 把它指向你最后选中的那个版本，不管它来自哪个插件。同一个作用域里，只从其中一个选版本。
+别名有自己的已安装版本列表，`vfox list` 会把两者分开显示。两个插件共用 `GRADLE_HOME` 指向的链接 `~/.vfox/sdks/gradle`，所以同一个作用域里两边都选了版本时，哪一个都可能胜出：下一次提示符出现时，两边的链接会一起重建。同一个作用域里，只从其中一个选版本。
 
 ## 更新
 

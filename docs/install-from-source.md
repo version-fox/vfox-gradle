@@ -64,10 +64,11 @@ vfox install gradle-dev@8.7
 vfox remove -y gradle-dev            # removes only gradle-dev and what it installed
 ```
 
-The alias has its own list of installed releases, `vfox list` shows the two apart,
-but the link `~/.vfox/sdks/gradle` that `GRADLE_HOME` names is the same for both:
-vfox points it at whichever release you selected last, whichever plugin it came
-from. Select a release from only one of them per scope.
+The alias has its own list of installed releases, and `vfox list` shows the two
+apart. Both plugins share the link `~/.vfox/sdks/gradle` that `GRADLE_HOME` names.
+When both have a release selected in the same scope, either one can win, because
+the links of both are rebuilt at the next prompt. Select a release from only one
+of them per scope.
 
 ## Updating
 
