@@ -60,8 +60,10 @@ end
 
 -- Entries of a directory, by name. `what` picks them: "entries" lists all of
 -- them (the launcher jar in lib/ is a file), "dirs" lists the directories and
--- the links to them, which SDKMAN! keeps its local versions as. Missing or
--- unreadable directories give an empty list: Detect skips what is not there.
+-- the links to them, which SDKMAN! keeps its local versions as, and
+-- "real_dirs" lists the directories that are not links: mise names 8, 8.14 and
+-- latest with links next to the versions it installed. Missing or unreadable
+-- directories give an empty list: Detect skips what is not there.
 local function list_names(dir, what)
     if dir == nil or dir == "" then
         return {}
@@ -72,8 +74,19 @@ local function list_names(dir, what)
     end
     local command
     if windows then
-        local flags = what == "dirs" and "/b /ad" or "/b"
+        local flags = "/b"
+        if what == "dirs" then
+            flags = "/b /ad"
+        elseif what == "real_dirs" then
+            flags = "/b /ad-l"
+        end
         command = "dir " .. flags .. " " .. quote(dir) .. " 2>nul"
+    elseif what == "real_dirs" then
+        -- `[ -d ]` follows links, so `[ ! -L ]` leaves them out. A loop rather than
+        -- find, whose -mindepth is not in every find.
+        command = "for entry in "
+            .. quote(dir)
+            .. '/*; do if [ -d "$entry" ] && [ ! -L "$entry" ]; then printf "%s\\n" "$entry"; fi; done 2>/dev/null'
     else
         command = "ls -1 -- " .. quote(dir) .. " 2>/dev/null"
     end
@@ -93,6 +106,10 @@ local function list_names(dir, what)
     local names = {}
     for line in (content .. "\n"):gmatch("(.-)\r?\n") do
         line = line:match("^(.-)%s*$")
+        if line ~= nil and not windows and what == "real_dirs" then
+            -- The loop prints the path of each entry; the name is its last part.
+            line = line:match("([^/]+)$")
+        end
         if line ~= nil and line ~= "" and (not windows or windows_path_ok(line)) then
             table.insert(names, line)
         end
@@ -153,8 +170,12 @@ function PLUGIN:Detect(ctx)
         USERPROFILE = os.getenv("USERPROFILE"),
         XDG_DATA_HOME = os.getenv("XDG_DATA_HOME"),
         SDKMAN_DIR = os.getenv("SDKMAN_DIR"),
+        GRADLE_HOME = os.getenv("GRADLE_HOME"),
         GRADLE_USER_HOME = os.getenv("GRADLE_USER_HOME"),
         SCOOP = os.getenv("SCOOP"),
+        SCOOP_GLOBAL = os.getenv("SCOOP_GLOBAL"),
+        ProgramData = os.getenv("ProgramData"),
+        ChocolateyInstall = os.getenv("ChocolateyInstall"),
         MISE_DATA_DIR = os.getenv("MISE_DATA_DIR"),
         MISE_INSTALLS_DIR = os.getenv("MISE_INSTALLS_DIR"),
         ASDF_DATA_DIR = os.getenv("ASDF_DATA_DIR"),
@@ -186,15 +207,23 @@ function PLUGIN:Detect(ctx)
                 add(root.path, root.note)
             end
         elseif root.kind == "container" then
-            for _, name in ipairs(list_names(root.path, "dirs")) do
+            local what = root.skip_links and "real_dirs" or "dirs"
+            for _, name in ipairs(list_names(root.path, what)) do
                 if name ~= "current" and name ~= "latest" then
                     local candidate = join_path(root.path, name)
-                    if is_gradle_home(candidate) then
+                    if root.subdir ~= nil then
+                        -- Homebrew's keg holds a bin/gradle wrapper: the home
+                        -- is the libexec next to it.
+                        candidate = join_path(candidate, root.subdir)
+                        if is_gradle_home(candidate) then
+                            add(candidate, root.note)
+                        end
+                    elseif is_gradle_home(candidate) then
                         add(candidate, root.note)
                     elseif root.nested then
                         -- Some managers keep the home one level down
                         -- (installs/gradle/8.9/gradle-8.9).
-                        for _, inner in ipairs(list_names(candidate, "dirs")) do
+                        for _, inner in ipairs(list_names(candidate, what)) do
                             local nested_candidate = join_path(candidate, inner)
                             if is_gradle_home(nested_candidate) then
                                 add(nested_candidate, root.note)

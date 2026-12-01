@@ -133,12 +133,26 @@ local function join_path(osType, a, b)
     return (a:gsub("[/\\]+$", "")) .. sep .. b
 end
 
-local function add_root(roots, seen, path, kind, note, nested)
-    if path == nil or path == "" or seen[path] then
+--- Adds a scan root once for each kind and path. `options` may set `nested`,
+--- `skip_links` and `subdir`, as Util:detect_roots describes.
+local function add_root(roots, seen, path, kind, note, options)
+    if path == nil or path == "" then
         return
     end
-    seen[path] = true
-    table.insert(roots, { path = path, kind = kind, note = note, nested = nested or false })
+    local key = kind .. " " .. path
+    if seen[key] then
+        return
+    end
+    seen[key] = true
+    options = options or {}
+    table.insert(roots, {
+        path = path,
+        kind = kind,
+        note = note,
+        nested = options.nested or false,
+        skip_links = options.skip_links or false,
+        subdir = options.subdir,
+    })
 end
 
 --- Where mise keeps its data: MISE_DATA_DIR, else XDG_DATA_HOME/mise,
@@ -184,14 +198,30 @@ local function asdf_data_dir(osType, env, home)
     return dir
 end
 
+-- The Scoop apps that hold a Gradle: gradle-bin in the Main bucket, and gradle4
+-- to gradle7 in Versions. `gradle` is the app earlier versions of the plugin read.
+local SCOOP_APPS = { "gradle", "gradle-bin", "gradle4", "gradle5", "gradle6", "gradle7" }
+
+-- mise keeps the versions in installs/gradle, with links named 8, 8.14 and
+-- latest next to them: only the real directories are versions.
+local MISE_ROOT = { nested = true, skip_links = true }
+
+-- A Homebrew keg holds a bin/gradle wrapper; the Gradle home is the libexec
+-- next to it, which has the lib that the launcher jar is read from.
+local HOMEBREW_ROOT = { subdir = "libexec" }
+
 --- Roots to scan for existing Gradle installations, for `vfox link --detect`.
 --- `env` maps variable names to values (nil where unset), so tests can pass a
 --- table instead of the real environment.
---- Each root is `{ path, kind, note }` where kind is "container" (each immediate
---- child may be a Gradle home), "home" (itself may be one), or "wrapper" (a
---- `wrapper/dists` directory whose grandchildren may be). A container with
---- `nested` also checks one level deeper, for managers whose version directory
---- holds the home in a subdirectory instead of being the home itself.
+--- Each root is `{ path, kind, note, nested, skip_links, subdir }`. The kind is
+--- "container" (each immediate child may be a Gradle home), "home" (the path
+--- itself may be one), or "wrapper" (a `wrapper/dists` directory whose
+--- grandchildren may be). The options of a container:
+---   nested      also checks one level deeper, for managers whose version
+---               directory holds the home in a subdirectory instead of being
+---               the home itself
+---   skip_links  lists real directories only (MISE_ROOT)
+---   subdir      the home is this subdirectory of each child (HOMEBREW_ROOT)
 --- @param osType string "linux", "darwin" or "windows"
 --- @param env table<string, string|nil>
 --- @return table
@@ -217,23 +247,54 @@ function Util:detect_roots(osType, env)
             add_root(roots, seen, join_path(osType, base, "Gradle"), "container", "via an installer")
         end
         add_root(roots, seen, "C:\\Gradle", "container", "in C:\\Gradle")
+        -- Scoop keeps each app's versions in apps\<app>\<version>: under SCOOP
+        -- (else ~\scoop), and for every user under SCOOP_GLOBAL (else
+        -- %ProgramData%\scoop, where a global install goes).
         local scoop = env.SCOOP
         if (scoop == nil or scoop == "") and home ~= nil and home ~= "" then
             scoop = join_path(osType, home, "scoop")
         end
-        if scoop ~= nil and scoop ~= "" then
-            add_root(roots, seen, join_path(osType, scoop, "apps\\gradle"), "container", "via Scoop")
+        local scoop_global = env.SCOOP_GLOBAL
+        if scoop_global == nil or scoop_global == "" then
+            local program_data = env.ProgramData
+            if program_data == nil or program_data == "" then
+                program_data = "C:\\ProgramData"
+            end
+            scoop_global = join_path(osType, program_data, "scoop")
+        end
+        for _, app in ipairs(SCOOP_APPS) do
+            add_root(roots, seen, join_path(osType, scoop, "apps\\" .. app), "container", "via Scoop")
+            add_root(roots, seen, join_path(osType, scoop_global, "apps\\" .. app), "container", "via Scoop (global)")
+        end
+        -- Chocolatey installs under ChocolateyInstall; C:\ProgramData\chocolatey is its default.
+        local choco = env.ChocolateyInstall
+        if choco ~= nil and choco ~= "" then
+            add_root(roots, seen, join_path(osType, choco, "lib\\gradle\\tools"), "container", "via Chocolatey")
         end
         add_root(roots, seen, "C:\\ProgramData\\chocolatey\\lib\\gradle\\tools", "container", "via Chocolatey")
         local mise_data = mise_data_dir(osType, env, home)
         if env.MISE_INSTALLS_DIR ~= nil and env.MISE_INSTALLS_DIR ~= "" then
-            add_root(roots, seen, join_path(osType, env.MISE_INSTALLS_DIR, "gradle"), "container", "via mise", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, env.MISE_INSTALLS_DIR, "gradle"),
+                "container",
+                "via mise",
+                MISE_ROOT
+            )
         elseif mise_data ~= nil and mise_data ~= "" then
-            add_root(roots, seen, join_path(osType, mise_data, "installs\\gradle"), "container", "via mise", true)
+            add_root(roots, seen, join_path(osType, mise_data, "installs\\gradle"), "container", "via mise", MISE_ROOT)
         end
         local asdf_data = asdf_data_dir(osType, env, home)
         if asdf_data ~= nil and asdf_data ~= "" then
-            add_root(roots, seen, join_path(osType, asdf_data, "installs\\gradle"), "container", "via asdf", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, asdf_data, "installs\\gradle"),
+                "container",
+                "via asdf",
+                { nested = true }
+            )
         end
         local local_app_data = env.LOCALAPPDATA
         if (local_app_data == nil or local_app_data == "") and home ~= nil and home ~= "" then
@@ -263,27 +324,56 @@ function Util:detect_roots(osType, env)
         if sdkman ~= nil and sdkman ~= "" then
             add_root(roots, seen, join_path(osType, sdkman, "candidates/gradle"), "container", "via SDKMAN!")
         end
-        add_root(roots, seen, "/opt/homebrew/Cellar/gradle", "container", "via Homebrew")
-        add_root(roots, seen, "/usr/local/Cellar/gradle", "container", "via Homebrew")
-        add_root(roots, seen, "/home/linuxbrew/.linuxbrew/Cellar/gradle", "container", "via Homebrew")
+        add_root(roots, seen, "/opt/homebrew/Cellar/gradle", "container", "via Homebrew", HOMEBREW_ROOT)
+        add_root(roots, seen, "/usr/local/Cellar/gradle", "container", "via Homebrew", HOMEBREW_ROOT)
+        add_root(roots, seen, "/home/linuxbrew/.linuxbrew/Cellar/gradle", "container", "via Homebrew", HOMEBREW_ROOT)
         if home ~= nil and home ~= "" then
-            add_root(roots, seen, join_path(osType, home, ".linuxbrew/Cellar/gradle"), "container", "via Homebrew")
+            add_root(
+                roots,
+                seen,
+                join_path(osType, home, ".linuxbrew/Cellar/gradle"),
+                "container",
+                "via Homebrew",
+                HOMEBREW_ROOT
+            )
         end
         local mise_data = mise_data_dir(osType, env, home)
         if env.MISE_INSTALLS_DIR ~= nil and env.MISE_INSTALLS_DIR ~= "" then
-            add_root(roots, seen, join_path(osType, env.MISE_INSTALLS_DIR, "gradle"), "container", "via mise", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, env.MISE_INSTALLS_DIR, "gradle"),
+                "container",
+                "via mise",
+                MISE_ROOT
+            )
         elseif mise_data ~= nil and mise_data ~= "" then
-            add_root(roots, seen, join_path(osType, mise_data, "installs/gradle"), "container", "via mise", true)
+            add_root(roots, seen, join_path(osType, mise_data, "installs/gradle"), "container", "via mise", MISE_ROOT)
         end
         local asdf_data = asdf_data_dir(osType, env, home)
         if asdf_data ~= nil and asdf_data ~= "" then
-            add_root(roots, seen, join_path(osType, asdf_data, "installs/gradle"), "container", "via asdf", true)
+            add_root(
+                roots,
+                seen,
+                join_path(osType, asdf_data, "installs/gradle"),
+                "container",
+                "via asdf",
+                { nested = true }
+            )
         end
         add_root(roots, seen, "/opt", "container", "in /opt")
         add_root(roots, seen, "/usr/local", "container", "in /usr/local")
-        add_root(roots, seen, "/usr/share/gradle", "home", "from the system package manager")
+        -- The Gradle manual unpacks to /opt/gradle/gradle-<version>, and on macOS
+        -- to /usr/local/gradle/gradle-<version>. A home sitting in those folders
+        -- itself is kept too.
+        add_root(roots, seen, "/opt/gradle", "container", "in /opt/gradle")
         add_root(roots, seen, "/opt/gradle", "home", "in /opt/gradle")
+        add_root(roots, seen, "/usr/local/gradle", "container", "in /usr/local/gradle")
         add_root(roots, seen, "/usr/local/gradle", "home", "in /usr/local/gradle")
+        add_root(roots, seen, "/usr/share/gradle", "home", "from the system package manager")
+        add_root(roots, seen, "/usr/share/java/gradle", "home", "from the Arch Linux package")
+        add_root(roots, seen, "/opt/local/share/java/gradle", "home", "from the MacPorts package")
+        add_root(roots, seen, "/snap/gradle/current/opt/gradle", "home", "from the snap package")
         local user_gradle = env.GRADLE_USER_HOME
         if (user_gradle == nil or user_gradle == "") and home ~= nil and home ~= "" then
             user_gradle = join_path(osType, home, ".gradle")
@@ -291,6 +381,12 @@ function Util:detect_roots(osType, env)
         if user_gradle ~= nil and user_gradle ~= "" then
             add_root(roots, seen, join_path(osType, user_gradle, "wrapper/dists"), "wrapper", "from a Gradle wrapper")
         end
+    end
+
+    -- GRADLE_HOME names a Gradle home directly, as the Gradle manual suggests setting it.
+    local gradle_home = env.GRADLE_HOME
+    if gradle_home ~= nil and gradle_home ~= "" then
+        add_root(roots, seen, gradle_home, "home", "from GRADLE_HOME")
     end
 
     return roots

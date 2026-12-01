@@ -17,6 +17,10 @@ local plugin = require("vfox.test").load({
     arch = "amd64",
     env = {
         USERPROFILE = "C:\\Users\\me",
+        SCOOP = "D:\\scoop",
+        SCOOP_GLOBAL = "E:\\scoop-global",
+        ChocolateyInstall = "D:\\choco",
+        GRADLE_HOME = "D:\\Tools\\gradle-9.6.0",
     },
 })
 
@@ -41,6 +45,16 @@ local commands = {}
 local listings = {
     ["C:\\Gradle"] = "odd&name\r\n100%\r\n",
     ["C:\\Gradle\\odd&name\\lib"] = "gradle-launcher-8.14.7.jar\r\n",
+    ["C:\\Users\\me\\AppData\\Local\\mise\\installs\\gradle"] = "8.14.6\r\n8\r\n",
+    ["D:\\scoop\\apps\\gradle-bin"] = "9.9.3\r\ncurrent\r\n",
+    ["E:\\scoop-global\\apps\\gradle7"] = "7.6.6\r\n",
+    ["D:\\choco\\lib\\gradle\\tools"] = "gradle-9.9.1\r\n",
+}
+
+-- The links and junctions among the names of a listing: dir /ad-l leaves them out.
+local links = {
+    ["C:\\Users\\me\\AppData\\Local\\mise\\installs\\gradle"] = { ["8"] = true },
+    ["D:\\scoop\\apps\\gradle-bin"] = { ["current"] = true },
 }
 
 local original_popen = io.popen
@@ -48,6 +62,15 @@ io.popen = function(command)
     table.insert(commands, command)
     local dir = command:match('"([^"]+)"')
     local output = dir and listings[dir] or ""
+    if dir ~= nil and command:find("/ad-l ", 1, true) then
+        local kept = {}
+        for name in output:gmatch("[^\r\n]+") do
+            if not (links[dir] and links[dir][name]) then
+                table.insert(kept, name .. "\r\n")
+            end
+        end
+        output = table.concat(kept)
+    end
     return {
         read = function(_, _)
             return output
@@ -56,10 +79,20 @@ io.popen = function(command)
     }
 end
 
--- The one Gradle home: its bin holds gradle.bat.
+-- The Gradle homes on the faked machine: their bin holds gradle.bat.
+local homes = {
+    ["C:\\Gradle\\odd&name\\bin\\gradle.bat"] = true,
+    ["C:\\Users\\me\\AppData\\Local\\mise\\installs\\gradle\\8.14.6\\bin\\gradle.bat"] = true,
+    ["C:\\Users\\me\\AppData\\Local\\mise\\installs\\gradle\\8\\bin\\gradle.bat"] = true,
+    ["D:\\scoop\\apps\\gradle-bin\\9.9.3\\bin\\gradle.bat"] = true,
+    ["D:\\scoop\\apps\\gradle-bin\\current\\bin\\gradle.bat"] = true,
+    ["E:\\scoop-global\\apps\\gradle7\\7.6.6\\bin\\gradle.bat"] = true,
+    ["D:\\choco\\lib\\gradle\\tools\\gradle-9.9.1\\bin\\gradle.bat"] = true,
+    ["D:\\Tools\\gradle-9.6.0\\bin\\gradle.bat"] = true,
+}
 local original_open = io.open
 io.open = function(path, mode)
-    if path == "C:\\Gradle\\odd&name\\bin\\gradle.bat" then
+    if homes[path] then
         return { close = function() end }
     end
     return original_open(path, mode)
@@ -102,7 +135,40 @@ end
 for _, command in ipairs(commands) do
     assert(not command:find("100%", 1, true), "a path with % reached cmd: " .. command)
 end
-assert(#found == 1, "only odd&name should be found, got " .. #found)
-cases = cases + 2
+cases = cases + 1
+
+-- mise's real directories come from dir /b /ad-l, which leaves its link 8 out.
+assert(
+    ran('dir /b /ad-l "C:\\Users\\me\\AppData\\Local\\mise\\installs\\gradle" 2>nul'),
+    "mise is listed without its links: " .. table.concat(commands, " | ")
+)
+assert(got["8.14.6"] ~= nil and got["8.14.6"].note == "via mise", "mise 8.14.6 should be found")
+assert(got["8"] == nil, "mise link 8 should be skipped")
+cases = cases + 3
+
+-- Scoop: the Main bucket's gradle-bin under SCOOP, a Versions app under
+-- SCOOP_GLOBAL, and the current junction left out by its name.
+assert(got["9.9.3"] ~= nil, "Scoop gradle-bin 9.9.3 should be found")
+assert(got["9.9.3"].path == "D:\\scoop\\apps\\gradle-bin\\9.9.3", "Scoop path: " .. tostring(got["9.9.3"].path))
+assert(got["7.6.6"] ~= nil, "global Scoop gradle7 should be found")
+assert(
+    got["7.6.6"].path == "E:\\scoop-global\\apps\\gradle7\\7.6.6",
+    "global Scoop path: " .. tostring(got["7.6.6"].path)
+)
+assert(ran('dir /b /ad "E:\\scoop-global\\apps\\gradle7" 2>nul'), "the global Scoop app is listed")
+cases = cases + 4
+
+-- Chocolatey under ChocolateyInstall, and GRADLE_HOME as a home directly.
+assert(got["9.9.1"] ~= nil, "Chocolatey under ChocolateyInstall should be found")
+assert(
+    got["9.9.1"].path == "D:\\choco\\lib\\gradle\\tools\\gradle-9.9.1",
+    "Chocolatey path: " .. tostring(got["9.9.1"].path)
+)
+assert(got["9.6.0"] ~= nil and got["9.6.0"].path == "D:\\Tools\\gradle-9.6.0", "GRADLE_HOME should be found")
+cases = cases + 3
+
+-- Nothing else: the six installs above, each once.
+assert(#found == 6, "expected 6 installs, got " .. #found)
+cases = cases + 1
 
 print("PASS: " .. cases .. " Windows Detect cases")
