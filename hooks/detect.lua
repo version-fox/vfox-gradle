@@ -39,29 +39,41 @@ local function basename(path)
     return path:match("([^/\\]+)[/\\]*$")
 end
 
--- Quote a path for the platform shell. On Windows the shell is cmd.exe:
--- vfox 1.0.13 and newer pass the command line through verbatim, so a path with
--- spaces (C:\Users\John Doe\.gradle) is safe in double quotes. Paths that need
--- no quoting stay bare.
+-- Quote a path for the platform shell. On Windows the shell is cmd.exe, which
+-- takes the command line as it is (vfox 1.0.13 and newer pass it through). A
+-- path is always in double quotes there, so a & or | in a directory name cannot
+-- end the command. Elsewhere the shell is /bin/sh, and single quotes hold any
+-- name.
 local function quote(value)
     if is_windows() then
-        if value:find("%s") then
-            return '"' .. value .. '"'
-        end
-        return value
+        return '"' .. value .. '"'
     end
     return "'" .. value:gsub("'", "'\\''") .. "'"
 end
 
--- Immediate children of a directory, by name. Missing or unreadable directories
--- give an empty list: Detect skips what is not there.
-local function list_names(dir)
+-- cmd still expands %NAME% inside double quotes, so a % would run whatever that
+-- variable holds. A double quote cannot be in a Windows file name; one that
+-- comes from the environment is refused the same way.
+local function windows_path_ok(value)
+    return not value:find('[%%"]')
+end
+
+-- Entries of a directory, by name. `what` picks them: "entries" lists all of
+-- them (the launcher jar in lib/ is a file), "dirs" lists the directories and
+-- the links to them, which SDKMAN! keeps its local versions as. Missing or
+-- unreadable directories give an empty list: Detect skips what is not there.
+local function list_names(dir, what)
     if dir == nil or dir == "" then
         return {}
     end
+    local windows = is_windows()
+    if windows and not windows_path_ok(dir) then
+        return {}
+    end
     local command
-    if is_windows() then
-        command = "dir /b /ad " .. quote(dir) .. " 2>nul"
+    if windows then
+        local flags = what == "dirs" and "/b /ad" or "/b"
+        command = "dir " .. flags .. " " .. quote(dir) .. " 2>nul"
     else
         command = "ls -1 -- " .. quote(dir) .. " 2>/dev/null"
     end
@@ -81,7 +93,7 @@ local function list_names(dir)
     local names = {}
     for line in (content .. "\n"):gmatch("(.-)\r?\n") do
         line = line:match("^(.-)%s*$")
-        if line ~= nil and line ~= "" then
+        if line ~= nil and line ~= "" and (not windows or windows_path_ok(line)) then
             table.insert(names, line)
         end
     end
@@ -119,7 +131,7 @@ local function version_for_home(dir)
         end
     end
     local lib = join_path(dir, "lib")
-    for _, name in ipairs(list_names(lib)) do
+    for _, name in ipairs(list_names(lib, "entries")) do
         local version = util:parse_version_from_launcher(name)
         if version ~= nil then
             return version
@@ -174,7 +186,7 @@ function PLUGIN:Detect(ctx)
                 add(root.path, root.note)
             end
         elseif root.kind == "container" then
-            for _, name in ipairs(list_names(root.path)) do
+            for _, name in ipairs(list_names(root.path, "dirs")) do
                 if name ~= "current" and name ~= "latest" then
                     local candidate = join_path(root.path, name)
                     if is_gradle_home(candidate) then
@@ -182,7 +194,7 @@ function PLUGIN:Detect(ctx)
                     elseif root.nested then
                         -- Some managers keep the home one level down
                         -- (installs/gradle/8.9/gradle-8.9).
-                        for _, inner in ipairs(list_names(candidate)) do
+                        for _, inner in ipairs(list_names(candidate, "dirs")) do
                             local nested_candidate = join_path(candidate, inner)
                             if is_gradle_home(nested_candidate) then
                                 add(nested_candidate, root.note)
@@ -195,14 +207,14 @@ function PLUGIN:Detect(ctx)
             -- wrapper/dists/gradle-9.5.1-bin/<hash>/gradle-9.5.1: the outer name
             -- carries the version, the hash directory a ".ok" marker when the
             -- download finished, and the inner directory is the Gradle home.
-            for _, outer in ipairs(list_names(root.path)) do
+            for _, outer in ipairs(list_names(root.path, "dirs")) do
                 local outer_version = util:parse_version_from_dirname(outer)
                 if outer_version ~= nil then
                     local outer_dir = join_path(root.path, outer)
-                    for _, hash in ipairs(list_names(outer_dir)) do
+                    for _, hash in ipairs(list_names(outer_dir, "dirs")) do
                         local hash_dir = join_path(outer_dir, hash)
                         if file_exists(join_path(hash_dir, outer .. ".zip.ok")) then
-                            for _, inner in ipairs(list_names(hash_dir)) do
+                            for _, inner in ipairs(list_names(hash_dir, "dirs")) do
                                 local candidate = join_path(hash_dir, inner)
                                 if is_gradle_home(candidate) then
                                     add(candidate, root.note)
