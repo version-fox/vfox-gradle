@@ -198,6 +198,65 @@ local function asdf_data_dir(osType, env, home)
     return dir
 end
 
+--- The string value of `key` in a JSON object, or nil. Scoop writes its config
+--- with ConvertTo-Json, which doubles the backslashes of a path: \\ and \" (and
+--- \/) decode to the character they stand for. The key is matched without regard
+--- to case, as PowerShell matches it.
+--- @param text string
+--- @param key string
+--- @return string|nil
+function Util:json_string(text, key)
+    if type(text) ~= "string" or type(key) ~= "string" or key == "" then
+        return nil
+    end
+    local pattern = '"' .. key:lower():gsub("%p", "%%%0") .. '"%s*:%s*"'
+    local _, value_start = text:lower():find(pattern)
+    if value_start == nil then
+        return nil
+    end
+    local value = {}
+    local i = value_start + 1
+    while i <= #text do
+        local char = text:sub(i, i)
+        if char == '"' then
+            return table.concat(value)
+        end
+        if char == "\\" then
+            i = i + 1
+            char = text:sub(i, i)
+        end
+        table.insert(value, char)
+        i = i + 1
+    end
+    return nil
+end
+
+--- The files Scoop reads its config from, in the order it looks at them; it uses
+--- the first that exists. That is config.json in its root (a portable install
+--- keeps it there), then config.json in %XDG_CONFIG_HOME%\scoop, or in
+--- ~\.config\scoop. The root is SCOOP, or ~\scoop.
+--- @param env table<string, string|nil>
+--- @param home string|nil the user's profile folder
+--- @return string[]
+function Util:scoop_config_paths(env, home)
+    local root = env.SCOOP
+    if root == nil or root == "" then
+        root = join_path("windows", home, "scoop")
+    end
+    local config_home = env.XDG_CONFIG_HOME
+    if config_home == nil or config_home == "" then
+        config_home = join_path("windows", home, ".config")
+    end
+    local paths = {}
+    if root ~= nil then
+        table.insert(paths, join_path("windows", root, "config.json"))
+    end
+    if config_home ~= nil then
+        table.insert(paths, join_path("windows", config_home, "scoop\\config.json"))
+    end
+    return paths
+end
+
 -- The Scoop apps that hold a Gradle: gradle-bin in the Main bucket, and gradle4
 -- to gradle7 in Versions. `gradle` is the app earlier versions of the plugin read.
 local SCOOP_APPS = { "gradle", "gradle-bin", "gradle4", "gradle5", "gradle6", "gradle7" }
@@ -212,7 +271,8 @@ local HOMEBREW_ROOT = { subdir = "libexec" }
 
 --- Roots to scan for existing Gradle installations, for `vfox link --detect`.
 --- `env` maps variable names to values (nil where unset), so tests can pass a
---- table instead of the real environment.
+--- table instead of the real environment. `settings` holds the values the plugin
+--- reads from files: `scoop_global_path`, the `global_path` in Scoop's config.
 --- Each root is `{ path, kind, note, nested, skip_links, subdir }`. The kind is
 --- "container" (each immediate child may be a Gradle home), "home" (the path
 --- itself may be one), or "wrapper" (a `wrapper/dists` directory whose
@@ -225,8 +285,9 @@ local HOMEBREW_ROOT = { subdir = "libexec" }
 --- @param osType string "linux", "darwin" or "windows"
 --- @param env table<string, string|nil>
 --- @return table
-function Util:detect_roots(osType, env)
+function Util:detect_roots(osType, env, settings)
     env = env or {}
+    settings = settings or {}
     local roots = {}
     local seen = {}
     local windows = osType == "windows"
@@ -248,13 +309,16 @@ function Util:detect_roots(osType, env)
         end
         add_root(roots, seen, "C:\\Gradle", "container", "in C:\\Gradle")
         -- Scoop keeps each app's versions in apps\<app>\<version>: under SCOOP
-        -- (else ~\scoop), and for every user under SCOOP_GLOBAL (else
-        -- %ProgramData%\scoop, where a global install goes).
+        -- (else ~\scoop). A global install goes under SCOOP_GLOBAL, else under the
+        -- global_path of Scoop's config, else under %ProgramData%\scoop.
         local scoop = env.SCOOP
         if (scoop == nil or scoop == "") and home ~= nil and home ~= "" then
             scoop = join_path(osType, home, "scoop")
         end
         local scoop_global = env.SCOOP_GLOBAL
+        if scoop_global == nil or scoop_global == "" then
+            scoop_global = settings.scoop_global_path
+        end
         if scoop_global == nil or scoop_global == "" then
             local program_data = env.ProgramData
             if program_data == nil or program_data == "" then

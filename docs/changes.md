@@ -28,7 +28,8 @@ releases.
   and `/usr/local/gradle`, Arch's `/usr/share/java/gradle`, MacPorts'
   `/opt/local/share/java/gradle`, the snap's `/snap/gradle/current/opt/gradle` and
   `GRADLE_HOME`. On Windows it also finds Scoop's `gradle-bin` and `gradle4` to
-  `gradle7` apps, including global installs, and Chocolatey under
+  `gradle7` apps, including global installs (in `SCOOP_GLOBAL`, Scoop's
+  `global_path` or `%ProgramData%\scoop`, in that order), and Chocolatey under
   `ChocolateyInstall`. See
   [#16](https://github.com/version-fox/vfox-gradle/issues/16).
 - `vfox doctor` checks installs of releases before 9.4.0 too: it records the

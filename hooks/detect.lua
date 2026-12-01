@@ -131,6 +131,37 @@ local function file_exists(path)
     return true
 end
 
+-- The whole content of a file, or nil where it cannot be read.
+local function read_file(path)
+    local ok, file = pcall(io.open, path, "r")
+    if not ok or file == nil then
+        return nil
+    end
+    local ok_read, content = pcall(function()
+        return file:read("*a")
+    end)
+    pcall(function()
+        file:close()
+    end)
+    if not ok_read then
+        return nil
+    end
+    return content
+end
+
+-- Scoop's global_path, from the config file Scoop reads (Windows): the first of
+-- util:scoop_config_paths that exists is the one, and nil where it has no value.
+local function scoop_global_setting(env)
+    local home = env.USERPROFILE or env.HOME
+    for _, path in ipairs(util:scoop_config_paths(env, home)) do
+        local text = read_file(path)
+        if text ~= nil then
+            return util:json_string(text, "global_path")
+        end
+    end
+    return nil
+end
+
 local function is_gradle_home(dir)
     return file_exists(join_path(dir, "bin" .. sep() .. "gradle"))
         or file_exists(join_path(dir, "bin" .. sep() .. "gradle.bat"))
@@ -169,6 +200,7 @@ function PLUGIN:Detect(ctx)
         HOME = os.getenv("HOME"),
         USERPROFILE = os.getenv("USERPROFILE"),
         XDG_DATA_HOME = os.getenv("XDG_DATA_HOME"),
+        XDG_CONFIG_HOME = os.getenv("XDG_CONFIG_HOME"),
         SDKMAN_DIR = os.getenv("SDKMAN_DIR"),
         GRADLE_HOME = os.getenv("GRADLE_HOME"),
         GRADLE_USER_HOME = os.getenv("GRADLE_USER_HOME"),
@@ -185,7 +217,11 @@ function PLUGIN:Detect(ctx)
         ProgramW6432 = os.getenv("ProgramW6432"),
         ["ProgramFiles(x86)"] = os.getenv("ProgramFiles(x86)"),
     }
-    local roots = util:detect_roots(RUNTIME.osType, env)
+    local settings = {}
+    if is_windows() then
+        settings.scoop_global_path = scoop_global_setting(env)
+    end
+    local roots = util:detect_roots(RUNTIME.osType, env, settings)
 
     local seen = {}
     local found = {}
