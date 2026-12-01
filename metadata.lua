@@ -57,31 +57,45 @@ PLUGIN.legacyFilenames = {
 }
 --- Hints for `vfox doctor` and `vfox use` (vfox 1.1.0 and later) when another
 --- Gradle shadows the one vfox selected. Older vfox versions ignore this field.
---- Each entry matches part of the shadowing executable's path (case-insensitive).
---- Detecting the shadowing itself is done by vfox; there is no PATH scan in PreUse.
+--- Each entry matches part of the shadowing executable's path (case-insensitive),
+--- and vfox prints every entry that matches, so each path must match one entry
+--- only. Entries are the folders a manager puts Gradle in, not bare names: the
+--- folder names "mise" and "gradle" appear in other paths too. Detecting the
+--- shadowing itself is done by vfox; there is no PATH scan in PreUse. vfox adds
+--- its own advice about PATH, so a message names only how to remove the other Gradle.
 PLUGIN.shadowHints = {
     {
         match = "sdkman",
-        message = "SDKMAN! installed its own Gradle. Run `sdk uninstall gradle` or take its candidate directory out of PATH so vfox's Gradle runs.",
+        message = "SDKMAN! installed its own Gradle. Run `sdk uninstall gradle <version>` or take its candidate directory out of PATH so vfox's Gradle runs.",
         url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
     },
     {
-        match = "mise",
-        message = "mise installed its own Gradle (a shim). Run `mise uninstall gradle` or take the shims directory out of PATH so vfox's Gradle runs.",
+        match = "/mise/shims",
+        message = "mise installed its own Gradle. Run `mise uninstall gradle@<version>`, or take its shims and installs directories out of PATH so vfox's Gradle runs.",
+        url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
+    },
+    {
+        match = "/mise/installs",
+        message = "mise installed its own Gradle. Run `mise uninstall gradle@<version>`, or take its shims and installs directories out of PATH so vfox's Gradle runs.",
+        url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
+    },
+    {
+        match = "\\mise\\shims",
+        message = "mise installed its own Gradle. Run `mise uninstall gradle@<version>`, or take its shims and installs directories out of PATH so vfox's Gradle runs.",
+        url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
+    },
+    {
+        match = "\\mise\\installs",
+        message = "mise installed its own Gradle. Run `mise uninstall gradle@<version>`, or take its shims and installs directories out of PATH so vfox's Gradle runs.",
         url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
     },
     {
         match = "asdf",
-        message = "asdf installed its own Gradle (a shim in the shims directory). Run `asdf uninstall gradle` or take the shims directory out of PATH so vfox's Gradle runs.",
+        message = "asdf installed its own Gradle (a shim in the shims directory). Run `asdf uninstall gradle <version>` or take the shims directory out of PATH so vfox's Gradle runs.",
         url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
     },
     {
         match = "homebrew",
-        message = "Homebrew installed its own Gradle. Run `brew uninstall gradle` or take it out of PATH so vfox's Gradle runs.",
-        url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
-    },
-    {
-        match = "cellar",
         message = "Homebrew installed its own Gradle. Run `brew uninstall gradle` or take it out of PATH so vfox's Gradle runs.",
         url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
     },
@@ -97,17 +111,12 @@ PLUGIN.shadowHints = {
     },
     {
         match = "scoop",
-        message = "Scoop installed its own Gradle. Run `scoop uninstall gradle` or take it out of PATH so vfox's Gradle runs.",
+        message = "Scoop installed its own Gradle. Run `scoop uninstall <app>` for the app that holds it (gradle-bin, gradle7 and so on), or take its folder out of PATH so vfox's Gradle runs.",
         url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
     },
     {
         match = "winget",
-        message = "WinGet installed its own Gradle. Run `winget uninstall Gradle.Gradle` or take it out of PATH so vfox's Gradle runs.",
-        url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
-    },
-    {
-        match = "gradle",
-        message = "Another Gradle is earlier on PATH, so `gradle` does not run the version vfox selected. Remove it from PATH or put vfox first (`vfox config path.mode baseline`).",
+        message = "WinGet installed its own Gradle. Take its folder out of PATH so vfox's Gradle runs.",
         url = "https://github.com/version-fox/vfox-gradle/blob/main/docs/troubleshooting.md#another-gradle-shadows-the-one-vfox-selected",
     },
 }

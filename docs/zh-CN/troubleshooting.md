@@ -58,7 +58,7 @@ vfox 打印 `Checksum error, file: <路径>`，接着是 `checksum error` 和 `f
 
 ### 另一个 Gradle 盖住了 vfox 选中的版本
 
-`vfox use` 之后，如果实际运行的 `gradle` 不是选中的版本（因为 `PATH` 更靠前的另一个可执行文件抢先），vfox 会发出警告，`vfox doctor` 也会以 `path.shadowed` 报告同样的问题。提示会指出常见的来源：版本管理器（SDKMAN! 用 `sdk uninstall gradle`、Homebrew 用 `brew uninstall gradle`、mise 用 `mise uninstall gradle`、asdf 用 `asdf uninstall gradle`——后两个是藏在 `shims/` 目录里的 shim）、Windows 包管理器（Chocolatey 用 `choco uninstall gradle`、Scoop 用 `scoop uninstall gradle`、WinGet 用 `winget uninstall Gradle.Gradle`），或者 `/opt`、`/usr/local`、`C:\Gradle` 里的手动安装。把它们从 `PATH` 里拿掉，或者用 `vfox config path.mode baseline` 把 vfox 放到前面。必须留在 vfox 前面的目录，可以列入 `path.preserve`。见 vfox 的 [path.mode](https://vfox.dev/zh-hans/guides/configuration.html#path-mode)。
+`vfox use` 之后，如果实际运行的 `gradle` 不是选中的版本（因为 `PATH` 更靠前的另一个可执行文件抢先），vfox 会发出警告，`vfox doctor` 也会以 `path.shadowed` 报告同样的问题。如果另一个 Gradle 来自版本管理器或包管理器，提示会给出它的命令：SDKMAN! 用 `sdk uninstall gradle <版本>`，Homebrew 用 `brew uninstall gradle`，mise 用 `mise uninstall gradle@<版本>`，asdf 用 `asdf uninstall gradle <版本>`，Chocolatey 用 `choco uninstall gradle`，Scoop 用 `scoop uninstall <应用>`。mise 和 asdf 把 Gradle 藏在 `shims/` 目录里，mise 激活后还会把 installs 目录放进 `PATH`。WinGet 没有可以卸载的 Gradle 包，所以它的提示只说把所在的目录从 `PATH` 里拿掉。`/opt`、`C:\Gradle` 之类地方的手动安装不会有提示。不论是哪种情况，都可以把那个目录从 `PATH` 里拿掉，或者按 vfox 打印的关于它在 `PATH` 中位置的提示去做，见 vfox 的 [path.mode](https://vfox.dev/zh-hans/guides/configuration.html#path-mode)。必须留在 vfox 前面的目录，可以列入 `path.preserve`。
 
 ## Gradle 的提示
 
