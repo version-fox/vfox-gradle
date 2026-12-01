@@ -118,8 +118,9 @@ manager or a package manager, the hint names its command: SDKMAN! with
 `mise uninstall gradle@<version>`, asdf with `asdf uninstall gradle <version>`,
 Chocolatey with `choco uninstall gradle`, and Scoop with `scoop uninstall <app>`.
 mise and asdf hide their Gradle behind a `shims/` directory, and mise also puts its
-installs on `PATH` when it is activated. WinGet has no Gradle package to uninstall,
-so its hint only says to take its folder out of `PATH`. A manual install, such as
+installs on `PATH` when it is activated. The WinGet hint only says to take its
+folder out of `PATH`: when this was checked, the WinGet source had no Gradle package
+to name in `winget uninstall`. A manual install, such as
 one in `/opt` or `C:\Gradle`, gets no hint. In every case you can take the
 directory out of `PATH`, or follow the advice vfox prints about where it sits in
 `PATH`; see vfox's [path.mode](https://vfox.dev/guides/configuration.html#path-mode).
