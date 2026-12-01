@@ -4,7 +4,7 @@
 
 [vfox](https://vfox.dev/) 的 [Gradle](https://gradle.org/) 插件。
 
-它安装 Gradle 在 [services.gradle.org](https://services.gradle.org/distributions/)（或其[镜像](docs/zh-CN/mirror.md)）上发布的二进制发行包，并用 Gradle 在旁边发布的 SHA-256 校验和检查每一次下载。`vfox search gradle` 列出的是 [gradle.org/releases](https://gradle.org/releases/) 上的版本。
+它安装 Gradle 在 [services.gradle.org](https://services.gradle.org/distributions/)（或其[镜像](docs/zh-CN/mirror.md)）上发布的二进制发行包，并用 Gradle 在旁边发布的 SHA-256 校验和检查每一次下载。`vfox search gradle` 列出的是 [Gradle 版本服务](https://services.gradle.org/versions/all)标记为正式版（`final`）的版本。
 
 ## 安装
 
@@ -20,6 +20,8 @@ gradle --version
 `gradle --version` 会显示当前选中的版本。要让 `gradle` 出现在 `PATH` 里，需要先把 vfox 挂载到 Shell，见 vfox 的[快速入门](https://vfox.dev/zh-hans/guides/quick-start.html)。`vfox use` 还可以用 `--project`（当前目录）和 `--session`（当前 Shell，默认）限定更小的范围。
 
 `vfox search gradle` 会从新到旧列出各个版本，在交互式终端里还可以直接选一个并安装。
+
+只存在于 `main`、最新发布版里还没有的行为，在下面的页面里标为“未发布”。撰写本页时，这指的是搜索：gradle.org/releases 改版之后，0.1.3 版在那里找不到任何版本，`gradle@latest` 因此会失败；像上面那样写出确切的版本号仍然可以安装。[docs/zh-CN/changes.md](docs/zh-CN/changes.md) 列出了 `main` 里的内容，[docs/zh-CN/install-from-source.md](docs/zh-CN/install-from-source.md) 能让你用上 `main`。
 
 ## Java
 
@@ -74,7 +76,7 @@ Gradle 的二进制发行包是同一个 zip，各个系统通用（`bin/gradle`
 - [镜像](docs/zh-CN/mirror.md)：`VFOX_GRADLE_MIRRORS`、镜像要提供什么，以及检查过的镜像
 - [Java toolchain](docs/zh-CN/java-toolchains.md)：Foojay 插件、运行 Gradle 的 JDK 与构建用的 JDK，以及让 Gradle 使用 vfox 装的 JDK
 - [问题排查](docs/zh-CN/troubleshooting.md)：插件和 vfox 的各种提示、代理设置和 Gradle 的位置
-- [变更记录](docs/zh-CN/changes.md)：每个版本改了什么
+- [变更记录](docs/zh-CN/changes.md)：每个版本改了什么，以及只有 `main` 才有的内容
 
 **参与开发**
 

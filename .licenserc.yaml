@@ -56,8 +56,8 @@ header:
     - '.license.tpl'
     # In a git worktree, .git is a file that holds a path rather than a directory.
     - '.git'
-    # An offline copy of the upstream release page the hook tests parse (see
-    # tests/fixtures/README.md); it keeps the upstream markup rather than
+    # Offline copies of upstream answers the hook tests read (see
+    # tests/fixtures/README.md); they stay as upstream wrote them rather than
     # taking a header.
     - 'tests/fixtures/**'
 

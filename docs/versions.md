@@ -15,7 +15,7 @@ downloads that, so a name that is not a release ends in a download that answers
 | `gradle@8.14.3` | installs 8.14.3 |
 | `gradle@9.0.0` | installs 9.0.0 |
 | `gradle@v8.7` | vfox drops the `v`, and installs 8.7 |
-| `gradle@latest` | vfox takes the first release `vfox search gradle` lists, the newest one: 9.8.2 on 2026-11-03 |
+| `gradle@latest` | vfox takes the first release `vfox search gradle` lists, the newest one: 9.9.3 on 2026-12-01 |
 | `gradle@8` | `source file not found`: there is no release called 8 |
 | `gradle@8.7.0` | `source file not found`: the release is called 8.7 |
 | `gradle@` | `install requires specifying a version for gradle` |
@@ -32,28 +32,36 @@ vfox search gradle
 
 ```text
 Available versions:
- - 9.8.2
- - 9.8.1
- - 9.8.0
+ - 9.9.3
+ - 9.9.2
+ - 9.9.1
  ...
 ```
 
-The plugin reads the page [gradle.org/releases](https://gradle.org/releases/),
-which lists 174 releases, from 0.7 to 9.8.2 (2026-11-03). The page lists them by
-date, so 8.14.6 sits between 9.8.2 and 9.8.1, and the plugin sorts them by their
-numbers, newest first. A missing number counts as zero: 8.14 and 8.14.0 would be
-equal. The first entry is what `latest` means.
+The plugin reads Gradle's version service,
+[services.gradle.org/versions/all](https://services.gradle.org/versions/all), and
+keeps the entries marked as final: 180 of 540, from 0.7 to 9.9.3 (2026-12-01). The
+service lists them by date, so 8.14.8 and 8.14.7 sit between 9.9.2 and 9.9.1, and
+the plugin sorts them by their numbers, newest first. A missing number counts as
+zero: 8.14 and 8.14.0 would be equal. The first entry is what `latest` means.
+Unreleased: release 0.1.3 reads the page
+[gradle.org/releases](https://gradle.org/releases/) instead, and finds no release
+in it since its redesign, see
+[troubleshooting.md](troubleshooting.md#no-available-version).
 
 An installed release is marked `(installed)`. In an interactive terminal the
 search lets you pick a release and installs it. vfox keeps the result for 12
-hours, so a release that gradle.org lists a minute ago may be missing:
-`vfox config cache.availableHookDuration 0` turns the cache off. The search does
-not go through a [mirror](mirror.md): the list always comes from gradle.org.
+hours, so a release that Gradle published a minute ago may be missing:
+`vfox config cache.availableHookDuration 0` turns the cache off. A search that
+fails is not kept. The search does not go through a [mirror](mirror.md): the list
+always comes from services.gradle.org.
 
 ## Release candidates
 
-The page lists final releases only. A release candidate is not in the search and
-is never `latest`, but it installs by name, while Gradle still serves it:
+The search lists final releases only. The service has the release candidates,
+milestones and nightly builds as well, and the plugin leaves them out. A release
+candidate is not in the search and is never `latest`, but it installs by name,
+while Gradle still serves it:
 
 ```bash
 vfox install gradle@9.0.0-rc-1
@@ -65,13 +73,13 @@ release. Snapshots and nightly builds are out of reach: Gradle serves them from
 
 ## Binary distribution only
 
-The plugin installs `gradle-<version>-bin.zip`, the binary-only distribution that
-the releases page offers next to a "complete" one with the documentation and the
-sources. The complete one is not available.
+The plugin installs `gradle-<version>-bin.zip`, the binary-only distribution.
+Gradle also publishes a complete one with the sources and the documentation,
+`gradle-<version>-all.zip`, which is not available.
 
 ## Installed names
 
-The name of an install is the version: `vfox install gradle@latest` installs 9.8.2
+The name of an install is the version: `vfox install gradle@latest` installs 9.9.3
 under that name and not under `latest`. `vfox list gradle` shows the names, one
 `->` line for each, in the order of the text, not of the numbers (`8.7` comes
 before `8.14`).

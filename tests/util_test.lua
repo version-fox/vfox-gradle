@@ -83,7 +83,7 @@ cases = cases + 2
 
 -- The download URL is the only other thing the module holds.
 assert(util.DownloadInfoUrl:format("8.7") == "https://services.gradle.org/distributions/gradle-8.7-bin.zip")
-assert(util.AvailableVersionsUrl == "https://gradle.org/releases/")
+assert(util.AvailableVersionsUrl == "https://services.gradle.org/versions/all")
 cases = cases + 2
 
 print("PASS: " .. cases .. " version comparison cases")

@@ -6,6 +6,26 @@ What changed in each release, as a user notices it. GitHub's
 [release pages](https://github.com/version-fox/vfox-gradle/releases) list the
 releases.
 
+## Unreleased
+
+- `vfox search gradle` and `gradle@latest` work again. Release 0.1.3 reads the
+  releases from the page gradle.org/releases, which was redesigned between
+  2026-11-14 and 2026-11-19, and finds none: the search prints `no available version`
+  and `vfox install gradle@latest` fails with `no available versions`, while an exact
+  version, as in `gradle@9.9.3`, installs. The plugin now reads Gradle's version
+  service, `https://services.gradle.org/versions/all`, and lists the releases it marks
+  as final: on 2026-12-01 the same 180 that the new page lists, with no release
+  candidate, milestone or nightly build. The search works right after
+  `vfox update gradle`: the empty list that vfox kept goes with the files of the old
+  plugin. See [versions.md](versions.md#searching) and
+  [#11](https://github.com/version-fox/vfox-gradle/issues/11).
+- `search` and `latest` need services.gradle.org, with a mirror set too, where
+  release 0.1.3 needs gradle.org for them. See
+  [mirror.md](mirror.md#what-a-mirror-has-to-serve).
+- A search that finds no release in the answer, such as the page of a portal, fails
+  with `no release in <address>` and is not cached. See
+  [troubleshooting.md](troubleshooting.md#no-release-in-address).
+
 ## 0.1.3 (2026-11-10)
 
 - `vfox link --detect gradle` finds the Gradle installations vfox did not

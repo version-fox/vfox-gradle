@@ -32,8 +32,8 @@ import (
 // update this file and tests/e2e/linux/verify.go together.
 
 // verifySearch proves `vfox search gradle` (the Available hook, which reads the
-// release page of gradle.org) lists the releases the suite installs, newest
-// first with none twice. It returns the versions in the order listed.
+// version service of services.gradle.org) lists the releases the suite installs,
+// newest first with none twice. It returns the versions in the order listed.
 func verifySearch(ctx context.Context, t *testing.T, ctr tc.Container, box slotBox, wanted ...string) []string {
 	t.Helper()
 	out := execRetry(ctx, t, ctr, "vfox search gradle", "vfox search gradle", box.vars...)

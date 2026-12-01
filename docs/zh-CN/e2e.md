@@ -192,10 +192,10 @@ license-eye 也检查 PowerShell 文件，但无法修复它们，所以 `addlic
 在 Linux 上，每个组合运行同一套流程（每个 vfox 渠道一个长期运行的容器，由 Go 通过类似 `docker exec` 的调用来驱动）。目标镜像带着 Ubuntu 的一个 JDK，因为 Gradle 需要它，但不带 Gradle：`gradle` 只能来自 vfox 安装的内容。[在 Windows 上](#在-windows-上)，流程在可能的地方与此相同。
 
 1. vfox 从所要求的渠道安装——最新发布版（`latest`）或从源码构建（`main`）——并且从当前检出的代码注册本地的 `gradle` 插件。然后 `vfox info gradle` 打印的提示必须链接到 README，那里说明了怎样使用镜像，以及 Gradle 需要 JDK。
-2. `vfox search gradle` 针对在线的 gradle.org/releases 运行 `Available` 钩子，必须列出套件要安装的两个版本，每个版本只出现一次，并且从新到旧排列，尽管页面是按日期排列的。2026-11-03 它列出了 174 个版本。如果 gradle.org 改了页面的标记，就是在这里暴露出来。
+2. `vfox search gradle` 针对在线的 services.gradle.org/versions/all 运行 `Available` 钩子，必须列出套件要安装的两个版本，每个版本只出现一次，并且从新到旧排列，尽管服务是按日期排列的。2026-12-01 它列出了 180 个版本。如果版本服务改了列表的结构，就是在这里暴露出来。
 3. 没有这个名字的版本都会失败，提示 `source file not found`，并且什么也没有装上：`99.0`，以及 `8.7.0` 和 `8.14.0`（Gradle 不写第三位）。
 4. 用 `VFOX_GRADLE_MIRRORS=https://invalid.example.invalid/` 经由一个不存在的镜像安装会失败，并且错误里写着 `https://invalid.example.invalid/gradle-9.0.0-bin.zip.sha256`：插件读取了这个变量，并且把以斜杠结尾的值和文件名用一个斜杠连起来。0.1.1 版请求的是 `…/gradle//gradle-9.0.0-bin.zip.sha256`。
-5. `gradle@latest` 是搜索列出的第一个版本（2026-11-03 是 9.8.2）。安装请求发给那个不存在的镜像，所以 vfox 打印 `Using latest version: 9.8.2`，并在请求它的校验和时失败，不会下载任何东西。
+5. `gradle@latest` 是搜索列出的第一个版本（2026-12-01 是 9.9.3）。安装请求发给那个不存在的镜像，所以 vfox 打印 `Using latest version: 9.9.3`，并在请求它的校验和时失败，不会下载任何东西。
 6. 对校验和回应 567 的镜像（网关可能这样），会让安装停下来，并提示 `checksum request failed: HTTP 567 from http://127.0.0.1:8081/gradle-9.0.0-bin.zip.sha256`。0.1.1 版只打印 `no installable runtime provided`。
 7. 固定的版本从 services.gradle.org 安装，名字就是它。vfox 必须打印 `Verifying checksum <摘要>...`，摘要是 64 位十六进制数字，而不是 `WARNING: Checksum is not provided, skip verify...`，并且摘要必须是 Gradle 为这个版本发布的那个。vfox 把摘要和它下载到的文件的哈希比较，对不上就让安装失败，所以安装成功就证明摘要是这个文件的。之后 `vfox search gradle` 会把这个版本标上 `(installed)`。
 8. `vfox use --global` 之后，新开的、已激活 vfox 的 Shell 里就是这个 Gradle：`gradle --version` 报告这个版本，`GRADLE_HOME`（`~/.vfox/sdks/gradle`）解析到 `~/.vfox/cache/gradle/v-9.0.0/gradle-9.0.0`，`gradle` 是其中的 `bin/gradle`，`vfox current gradle` 报告它，带一个任务的构建能跑起来。最后这一项说明解压出来的发行包作为一个整体可以工作：启动脚本保留了可执行权限，`lib/` 下的库和编译脚本的 Groovy 都能加载。

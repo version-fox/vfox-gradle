@@ -6,9 +6,21 @@
 
 ### `get release info failed.`
 
-`vfox search gradle` could not read [gradle.org/releases](https://gradle.org/releases/):
-the request failed, or the page answered something else than 200. See
-[Network](#network). The search does not go through a mirror.
+`vfox search gradle` could not read
+[services.gradle.org/versions/all](https://services.gradle.org/versions/all): the
+request failed, or the service answered something else than 200. `gradle@latest`
+needs the same list, and vfox puts `failed to get available versions` in front of the
+message. See [Network](#network). The search does not go through a mirror.
+Unreleased: release 0.1.3 asks the page gradle.org/releases, see
+[no available version](#no-available-version).
+
+### `no release in <address>`
+
+The request for the list was answered 200, but the answer names no final release: it
+is not Gradle's list, such as the page of a portal or a firewall, or the list has a
+shape the plugin does not know. Open the address with `curl`. vfox keeps nothing for
+a search that fails, so the next one asks again. This message is Unreleased: release
+0.1.3 does not have it.
 
 ### `HTTP request error: Get "<address>": ...`
 
@@ -32,6 +44,16 @@ hexadecimal digest at its start: the page of a portal or a firewall, or a file c
 short. Open the address with `curl`. See [mirror.md](mirror.md#what-a-mirror-has-to-serve).
 
 ## Messages from vfox
+
+### `no available version`
+
+Unreleased: release 0.1.3 reads the releases from the page gradle.org/releases, which
+was redesigned between 2026-11-14 and 2026-11-19, and finds none in it.
+`vfox search gradle` prints this, and `vfox install gradle@latest` fails with
+`no available versions`. A release named in full, as in `gradle@9.9.3`, installs.
+`main` reads another list, see [install-from-source.md](install-from-source.md). vfox
+keeps the empty list for 12 hours; `vfox update gradle` drops it together with the old
+plugin once a newer release is out.
 
 ### `failed to download gradle@8.7.0 file, err:source file not found`
 
@@ -128,14 +150,14 @@ with 9.8.2 was run. Move the build to 1.0.0 or later, see
 
 ## Network
 
-The plugin reads the list from `gradle.org` and the sum from
-`services.gradle.org`, and vfox downloads the zip from there too. With
-`VFOX_GRADLE_MIRRORS` set, the zip and the sum come from the mirror, and the sum from
-`services.gradle.org` where the mirror has none. For a release
-that address redirects: the sum to `downloads.gradle.org`, and the zip to
-Gradle's releases on `github.com`, which hand it out from
-`release-assets.githubusercontent.com` (2026-11-03). A network that blocks one of
-these hosts breaks the install at the step that needs it. For another address
+The plugin reads the list and the sum from `services.gradle.org`, and vfox downloads
+the zip from there too. With `VFOX_GRADLE_MIRRORS` set, the zip and the sum come from
+the mirror, and the sum from `services.gradle.org` where the mirror has none; the list
+still comes from `services.gradle.org`. Unreleased: release 0.1.3 reads the list from
+`gradle.org`. For a release the address of its files redirects: the sum to
+`downloads.gradle.org`, and the zip to Gradle's releases on `github.com`, which hand
+it out from `release-assets.githubusercontent.com` (2026-11-03). A network that blocks
+one of these hosts breaks the install at the step that needs it. For another address
 for the downloads, see [mirror.md](mirror.md).
 
 vfox's own proxy setting covers the requests of the plugin and the download:
@@ -153,8 +175,8 @@ supported.
 
 - **A release you expect is missing from `vfox search`.** vfox keeps the result
   for 12 hours. `vfox config cache.availableHookDuration 0` turns the cache off.
-  gradle.org may not list the release yet either. Release candidates are never
-  listed, see [versions.md](versions.md#release-candidates).
+  Gradle's version service may not list the release yet either. Release candidates
+  are never listed, see [versions.md](versions.md#release-candidates).
 - **`gradle@latest` is not the newest thing gradle.org announces.** `latest` is
   the first release `vfox search gradle` lists, and a release candidate is not on
   the list.

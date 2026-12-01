@@ -53,11 +53,11 @@ $env:VFOX_GRADLE_MIRRORS = "https://repo.huaweicloud.com/gradle"
 ```
 
 - `.sha256` 里是摘要，64 位十六进制数字。Gradle 自己的文件里只有摘要。用 `sha256sum` 写出的文件（`<摘要>  <文件名>`）、摘要后面带换行的文件和用大写字母的文件也都可以：插件会把摘要取出来并转成小写。状态码是 200、里面却没有摘要的回应（比如门户网站的页面），会让安装停下来，并提示 `no SHA-256 digest in <地址>`。vfox 把摘要和它下载到的文件的哈希比较，zip 与摘要对不上的镜像，最终会报 `Checksum error`。摘要同样来自镜像，所以它防的是下载损坏，防不住镜像同时提供一个互相吻合的 zip 和摘要。请使用你信任的镜像。没有 `.sha256` 的镜像则改用 services.gradle.org 的摘要来约束，见下文。
-- 没有 `.sha256` 文件的镜像（回应 404）仍然能装，zip 也仍然会被校验：插件改从 `https://services.gradle.org/distributions/gradle-8.7-bin.zip.sha256` 读取摘要，vfox 把它和镜像上那个 zip 的哈希比较。不是 Gradle 发布的那个 zip，会以 `Checksum error` 结束。先问的是镜像，镜像回应 404 之后才问 services.gradle.org，所以有 `.sha256` 的镜像完全不需要 services.gradle.org。如果 services.gradle.org 也给不出摘要，比如网络挡住了它，或者回应不是带着摘要的 200，插件就不给 vfox 摘要：vfox 会打印 `Verifying checksum ...` 和 `WARNING: Checksum is not provided, skip verify...`，然后信任下载的内容。网络若是丢弃发往 services.gradle.org 的流量，安装会先等一会儿，见 [troubleshooting.md](troubleshooting.md#warning-checksum-is-not-provided-skip-verify)。
+- 没有 `.sha256` 文件的镜像（回应 404）仍然能装，zip 也仍然会被校验：插件改从 `https://services.gradle.org/distributions/gradle-8.7-bin.zip.sha256` 读取摘要，vfox 把它和镜像上那个 zip 的哈希比较。不是 Gradle 发布的那个 zip，会以 `Checksum error` 结束。先问的是镜像，镜像回应 404 之后才问 services.gradle.org，所以从有 `.sha256` 的镜像按确切版本号安装时，完全不需要 services.gradle.org。如果 services.gradle.org 也给不出摘要，比如网络挡住了它，或者回应不是带着摘要的 200，插件就不给 vfox 摘要：vfox 会打印 `Verifying checksum ...` 和 `WARNING: Checksum is not provided, skip verify...`，然后信任下载的内容。网络若是丢弃发往 services.gradle.org 的流量，安装会先等一会儿，见 [troubleshooting.md](troubleshooting.md#warning-checksum-is-not-provided-skip-verify)。
 - 校验和请求的其他回应，比如网关或防火墙给出的 403、500、567，会让安装停下来，并指出地址，例如 `checksum request failed: HTTP 567 from https://mirror.example/gradle/gradle-8.7-bin.zip.sha256`。不会改去问 services.gradle.org。
 - 下载时的 User-Agent 是 `vfox/<vfox 版本> vfox-gradle/<插件版本>`。
 - 会跟随重定向。
-- 版本列表来自 gradle.org，而不是镜像：`vfox search gradle` 和 `gradle@latest` 看到的是 [gradle.org/releases](https://gradle.org/releases/) 上的版本。镜像没有的版本，下载时会以 `source file not found` 失败。
+- 版本列表来自 Gradle，而不是镜像：`vfox search gradle` 和 `gradle@latest` 读取的是 [services.gradle.org/versions/all](https://services.gradle.org/versions/all)，所以设置了镜像也需要访问 services.gradle.org。访问不到时，请写出确切的版本号，比如 `gradle@8.7`。镜像没有的版本，下载时会以 `source file not found` 失败。未发布：0.1.3 版读取的是页面 gradle.org/releases，页面改版后在上面一个版本也找不到，见 [troubleshooting.md](troubleshooting.md#no-available-version)。
 
 ## 检查过的镜像
 

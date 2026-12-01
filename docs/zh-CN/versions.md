@@ -12,7 +12,7 @@
 | `gradle@8.14.3` | 安装 8.14.3 |
 | `gradle@9.0.0` | 安装 9.0.0 |
 | `gradle@v8.7` | vfox 去掉 `v`，安装 8.7 |
-| `gradle@latest` | vfox 取 `vfox search gradle` 列出的第一个版本，也就是最新的：2026-11-03 是 9.8.2 |
+| `gradle@latest` | vfox 取 `vfox search gradle` 列出的第一个版本，也就是最新的：2026-12-01 是 9.9.3 |
 | `gradle@8` | `source file not found`：没有叫 8 的版本 |
 | `gradle@8.7.0` | `source file not found`：这个版本叫 8.7 |
 | `gradle@` | `install requires specifying a version for gradle` |
@@ -27,19 +27,19 @@ vfox search gradle
 
 ```text
 Available versions:
- - 9.8.2
- - 9.8.1
- - 9.8.0
+ - 9.9.3
+ - 9.9.2
+ - 9.9.1
  ...
 ```
 
-插件读取的是页面 [gradle.org/releases](https://gradle.org/releases/)，它列有 174 个版本，从 0.7 到 9.8.2（2026-11-03）。页面按日期排列，所以 8.14.6 排在 9.8.2 和 9.8.1 之间，插件会按版本号把它们从新到旧重新排序。缺少的位数按 0 算：8.14 和 8.14.0 视为相等。第一项就是 `latest` 的含义。
+插件读取的是 Gradle 的版本服务 [services.gradle.org/versions/all](https://services.gradle.org/versions/all)，只保留标记为 `final` 的条目：540 条里有 180 条，从 0.7 到 9.9.3（2026-12-01）。服务按日期排列，所以 8.14.8 和 8.14.7 排在 9.9.2 和 9.9.1 之间，插件会按版本号把它们从新到旧重新排序。缺少的位数按 0 算：8.14 和 8.14.0 视为相等。第一项就是 `latest` 的含义。未发布：0.1.3 版读取的是页面 [gradle.org/releases](https://gradle.org/releases/)，页面改版后在上面一个版本也找不到，见 [troubleshooting.md](troubleshooting.md#no-available-version)。
 
-已安装的版本会标上 `(installed)`。在交互式终端里，搜索结果可以直接选一个并安装。vfox 会把结果缓存 12 小时，所以 gradle.org 一分钟前才列出的版本可能还看不到：`vfox config cache.availableHookDuration 0` 可以关闭缓存。搜索不经过[镜像](mirror.md)：版本列表永远来自 gradle.org。
+已安装的版本会标上 `(installed)`。在交互式终端里，搜索结果可以直接选一个并安装。vfox 会把结果缓存 12 小时，所以 Gradle 一分钟前才发布的版本可能还看不到：`vfox config cache.availableHookDuration 0` 可以关闭缓存。失败的搜索不会被缓存。搜索不经过[镜像](mirror.md)：版本列表永远来自 services.gradle.org。
 
 ## 候选版本
 
-页面上只列正式版本。候选版本（RC）不会出现在搜索里，也永远不是 `latest`，但只要 Gradle 还提供下载，就可以按名字安装：
+搜索只列正式版本。版本服务里还有候选版本、里程碑版和每夜构建，插件会把它们去掉。候选版本（RC）不会出现在搜索里，也永远不是 `latest`，但只要 Gradle 还提供下载，就可以按名字安装：
 
 ```bash
 vfox install gradle@9.0.0-rc-1
@@ -49,11 +49,11 @@ vfox install gradle@9.0.0-rc-1
 
 ## 只有二进制发行包
 
-插件安装的是 `gradle-<版本>-bin.zip`，也就是版本页上标着 “binary-only” 的二进制发行包；旁边还有一个带文档和源码的 “complete” 版本，插件不提供。
+插件安装的是 `gradle-<版本>-bin.zip`，也就是只含二进制文件（binary-only）的发行包。Gradle 还发布带源码和文档的完整版（complete）`gradle-<版本>-all.zip`，插件不提供。
 
 ## 安装后的名字
 
-安装后的名字就是版本号：`vfox install gradle@latest` 装出来的是 9.8.2，名字是 `9.8.2`，不是 `latest`。`vfox list gradle` 列出这些名字，每个版本一行 `->`，按文本顺序而不是数字顺序排列（`8.7` 排在 `8.14` 前面）。
+安装后的名字就是版本号：`vfox install gradle@latest` 装出来的是 9.9.3，名字是 `9.9.3`，不是 `latest`。`vfox list gradle` 列出这些名字，每个版本一行 `->`，按文本顺序而不是数字顺序排列（`8.7` 排在 `8.14` 前面）。
 
 `vfox uninstall` 必须写全名字。和 `vfox use` 不同，它不接受版本的开头：装着 8.7 时，`vfox uninstall gradle@8` 得到的是 `gradle@8 is not installed`。
 

@@ -300,10 +300,10 @@ be.
    this checkout. Then the notes printed by `vfox info gradle` must link to the
    README, which says how to use a mirror and that Gradle needs a JDK.
 2. `vfox search gradle` runs the `Available` hook against the live
-   gradle.org/releases and must list both releases the suite installs, each release
-   once and newest first, though the page lists them by date. It listed 174 releases
-   on 2026-11-03. If gradle.org changes the markup of the page, this is where it
-   shows.
+   services.gradle.org/versions/all and must list both releases the suite installs,
+   each release once and newest first, though the service lists them by date. It
+   listed 180 releases on 2026-12-01. If the service changes the shape of its list,
+   this is where it shows.
 3. Names no release has fail, with `source file not found` and nothing installed:
    `99.0`, and `8.7.0` and `8.14.0`, which Gradle writes without the third number.
 4. An install through a mirror that does not exist, with
@@ -311,9 +311,9 @@ be.
    `https://invalid.example.invalid/gradle-9.0.0-bin.zip.sha256`: the plugin read the
    variable, and joined the value that ends in a slash with one slash. Release 0.1.1
    asked for `…/gradle//gradle-9.0.0-bin.zip.sha256`.
-5. `gradle@latest` is the first release the search lists (9.8.2 on 2026-11-03). The
+5. `gradle@latest` is the first release the search lists (9.9.3 on 2026-12-01). The
    install goes to the mirror that does not exist, so vfox prints
-   `Using latest version: 9.8.2` and fails on the request for its sum, and nothing is
+   `Using latest version: 9.9.3` and fails on the request for its sum, and nothing is
    downloaded.
 6. A mirror that answers 567 for the sum, as a gateway can, stops the install with
    `checksum request failed: HTTP 567 from http://127.0.0.1:8081/gradle-9.0.0-bin.zip.sha256`.
