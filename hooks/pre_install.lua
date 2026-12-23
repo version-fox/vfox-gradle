@@ -80,10 +80,8 @@ function PLUGIN:PreInstall(ctx)
     end
 
     result.url = downloadUrl
-    -- vfox downloads the archive itself, as Go-http-client/1.1 unless told another name.
-    -- Some mirrors answer that with 403 and a page of HTML, which vfox saves as the
-    -- archive and then reports as "Checksum error". The request for the checksum below
-    -- goes out as "vfox/<version> vfox-gradle/<version>", and so does the download.
+    -- Set the hook's User-Agent for older vfox versions. Since 1.1.1
+    -- vfox also uses this User-Agent by default for the archive download.
     result.headers = util:download_headers()
 
     -- The digest is asked for where the archive is. Any answer but a digest or a 404 stops

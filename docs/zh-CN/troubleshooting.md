@@ -36,7 +36,7 @@
 
 ### `Checksum error, file: <路径>`
 
-vfox 打印 `Checksum error, file: <路径>`，接着是 `checksum error` 和 `failed to install gradle`，并在解压之前就停了下来，所以什么也没有装上。下载的内容和插件交给 vfox 的 SHA-256 校验和对不上。最常见的原因是下载中断或在路上损坏：重试一次。如果经由镜像时总是这样，可能是镜像提供了另一个文件，或者一段错误页面：vfox 曾把一个 403 的页面当作 zip 保存下来，然后停在这里（0.1.1 版加华为云的镜像，见[变更记录](changes.md)，以及 [vfox#746](https://github.com/version-fox/vfox/issues/746)）。取消设置 `VFOX_GRADLE_MIRRORS`，看看 services.gradle.org 能不能装上。
+vfox 打印 `Checksum error, file: <路径>`，接着是 `checksum error` 和 `failed to install gradle`，并在解压之前就停了下来，所以什么也没有装上。下载的内容和插件交给 vfox 的 SHA-256 校验和对不上。最常见的原因是下载中断或在路上损坏：重试一次。如果经由镜像时总是这样，可能是镜像提供了错误的文件。vfox 1.0.13 及更早版本曾把 403 的 HTML 页面当作 zip 保存，导致这个错误（[vfox#746](https://github.com/version-fox/vfox/issues/746)）。从 1.1.0 起，下载收到 403 时会在校验前停止。取消设置 `VFOX_GRADLE_MIRRORS`，看看 services.gradle.org 能不能装上。
 
 ### `WARNING: Checksum is not provided, skip verify...`
 
@@ -92,7 +92,7 @@ vfox config proxy.url http://127.0.0.1:7890
 - **`vfox search` 里没有你预期的版本。** vfox 会缓存搜索结果 12 小时。`vfox config cache.availableHookDuration 0` 可以关闭缓存。也可能是 Gradle 的版本服务还没有列出这个版本。候选版本永远不会被列出，见 [versions.md](versions.md#候选版本)。
 - **`gradle@latest` 不是 gradle.org 上宣布的最新的东西。** `latest` 是 `vfox search gradle` 列出的第一个版本，而候选版本不在列表里。
 - **项目用的 Gradle 不是你选中的那个。** 带有 Gradle Wrapper（`./gradlew`）的项目会下载它指定的 Gradle，`gradle` 命令不参与那次下载。但在项目根目录（有 `gradle/wrapper/gradle-wrapper.properties` 的地方），如果装过 wrapper 固定的版本，`gradle` 会跟随它的 `distributionUrl`（需要 vfox 1.1.0 或更高版本），不需要 `vfox use`。`.vfox.toml` 里写的版本优先。见 [versions.md](versions.md#wrapper-项目)。
-- **`gradle --version` 显示的不是你选中的 Gradle。** 不带 `--global` 或 `--project` 的 `vfox use` 只对当前 Shell 有效，而且 `PATH` 里更靠前的目录里的 `gradle` 会胜出。`vfox current gradle` 显示 `vfox use` 选中的版本，它会忽略 wrapper 文件；什么也没选时显示 `no current version of gradle`。
+- **`gradle --version` 显示的不是你选中的 Gradle。** 不带 `--global` 或 `--project` 的 `vfox use` 只对当前 Shell 有效，而且 `PATH` 里更靠前的目录里的 `gradle` 会胜出。自 vfox 1.1.1 起，`vfox current gradle` 会跟随 wrapper，并报告尚未安装的固定版本。1.1.0 及更早版本会忽略 wrapper，只显示 `vfox use` 选中的版本。
 - **构建下载了一个 vfox 已经装了的 JDK。** Gradle 在固定的几个位置找已安装的 JDK，vfox 的目录不在其中，见 [java-toolchains.md](java-toolchains.md#gradle-不会去-vfox-的目录里找)。
 
 ## Gradle 在哪里

@@ -52,11 +52,11 @@ A few contracts that cost time to find:
   the install fails with `Checksum error` whatever the download is. So the hook
   takes the digest out of the file it read, which a mirror may have written in the
   format of `sha256sum`, and lower-cases it.
-- vfox makes the download itself, as `Go-http-client/1.1` unless `headers` says
-  otherwise. A mirror that refuses Go's default agent with a 403 and a page of HTML
-  (Huawei Cloud's does, 2026-11-03) gets that page saved as the zip, and the install
-  ends in `Checksum error`. The hook sets `User-Agent` in `headers`, to the string
-  vfox uses for the requests of a hook (`util:download_headers()`).
+- vfox makes the download itself. Starting with 1.1.1 it sends the same
+  `User-Agent` as hook requests unless `headers` overrides it. Versions through
+  1.1.0 fall back to `Go-http-client/1.1`, which some mirrors reject with HTTP
+  403. The hook sets the vfox user agent explicitly through
+  `util:download_headers()` for compatibility with those older versions.
 - Without a digest vfox only warns (`Checksum is not provided`) and goes on to
   download, and it verifies a download only against a digest the hook gave it. So
   where a mirror answers 404 for the `.sha256`, which one with no such files does,
@@ -261,11 +261,10 @@ the test together.
   stricter, and services.gradle.org is not asked where the mirror has one: asking it
   first would hold every mirror to it, and need it on the networks that use a mirror
   because it is slow or blocked.
-- vfox saves the body of a download that is answered with anything but 404 as the
-  archive, the page of a 403 for one, and reports `Checksum error`
-  ([vfox#746](https://github.com/version-fox/vfox/issues/746)). That is vfox's, not
-  the plugin's, and the `User-Agent` above is what keeps the plugin clear of the one
-  case that was met.
+- vfox 1.1.0 and later require HTTP 200 for archive downloads. In 1.0.13 and older,
+  vfox rejected 404 but could save the body of other error responses, such as a
+  403 HTML page, and report `Checksum error`
+  ([vfox#746](https://github.com/version-fox/vfox/issues/746)).
 - The container tests cover Linux and Windows containers, amd64 and arm64. macOS has
   no job, and the Windows suite leaves out the checks that use the mirror stand-in, see
   [e2e.md](e2e.md#what-the-suite-leaves-out).

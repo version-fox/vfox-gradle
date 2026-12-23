@@ -77,8 +77,8 @@ Gradle also publishes a complete one with the sources and the documentation,
 
 The name of an install is the version: `vfox install gradle@latest` installs 9.9.3
 under that name and not under `latest`. `vfox list gradle` shows the names, one
-`->` line for each, in the order of the text, not of the numbers (`8.7` comes
-before `8.14`).
+`->` line for each, in descending version order since vfox 1.1.1 (8.14 before
+8.7). Through 1.1.0 it used descending text order (8.7 before 8.14).
 
 `vfox uninstall` needs the whole name. Unlike `vfox use`, it takes no start of a
 version: `vfox uninstall gradle@8` answers `gradle@8 is not installed` while 8.7
@@ -111,6 +111,9 @@ candidate or snapshot URL is returned as is, and installing it may fail like a
 manual install of a name that is not a release. `./gradlew` is unaffected: it
 still downloads and runs its own Gradle.
 
-Following the wrapper needs vfox 1.1.0 or later. A pinned release that is not
-installed is not reported: `gradle` keeps running the release that `vfox use`
+Running the pinned release through the shell hook needs vfox 1.1.0 or later.
+Starting with vfox 1.1.1, `vfox current gradle` also follows the wrapper. If
+the pinned release is missing, it reports that version as uninstalled in project
+scope. Through 1.1.0, `vfox current gradle` ignored the wrapper.
+If the pinned release is missing, `gradle` still runs the release that `vfox use`
 selected, and `vfox doctor` does not mention the missing one.

@@ -43,7 +43,7 @@ vfox 加载 `metadata.lua`，命令需要时调用相应的钩子，并向钩子
 几个花了不少时间才弄清楚的约定：
 
 - `PreInstall` 返回 `version`、`url`、`sha256` 和 `headers`。`version` 是安装后的名字，钩子按输入原样返回它。摘要那个键的名字就是算法，vfox 用这个算法对下载的文件求哈希，再把十六进制摘要和拿到的文本原样比较：小写，前后什么也没有，否则无论下载的内容如何，安装都会因 `Checksum error` 失败。所以钩子要从读到的文件里把摘要取出来（镜像可能是按 `sha256sum` 的格式写的），并转成小写。
-- 下载是 vfox 自己发起的，除非 `headers` 另有说明，否则自称 `Go-http-client/1.1`。拒绝 Go 默认名字、回应 403 和一段 HTML 的镜像（华为云的就是，2026-11-03），那段页面会被当作 zip 保存下来，安装以 `Checksum error` 结束。钩子在 `headers` 里设置了 `User-Agent`，用的是 vfox 为钩子发出的请求使用的字符串（`util:download_headers()`）。
+- 下载由 vfox 发起。自 1.1.1 起，下载默认使用与钩子请求相同的 `User-Agent`，也可以通过 `headers` 覆盖。1.1.0 及更早版本默认使用 `Go-http-client/1.1`，一些镜像会对它回应 HTTP 403。钩子通过 `util:download_headers()` 显式设置 vfox 的用户代理，以兼容旧版本。
 - 没有摘要时 vfox 只是警告（`Checksum is not provided`），然后继续下载，而且它只会拿钩子给它的摘要去校验下载。所以镜像对 `.sha256` 回应 404（没有这类文件的镜像就是这样）时，钩子会向 services.gradle.org 要同一个版本的摘要，vfox 再用它校验镜像上的 zip。腾讯云的镜像没有 8.7 和 9.8.2 的 `.sha256`，用 0.1.1 版装它们都以那条警告收场。只有这一步也落空时，钩子才不给摘要：被问的服务器是镜像，而需要镜像的网络可能挡住了 services.gradle.org，这不是停下安装的理由。对镜像本身，钩子在 200 和 404 以外的状态码、以及没有摘要的 200 时报错，并且不会改去问 services.gradle.org。0.1.1 版对这些状态码什么也不返回，vfox 就只打印 `no installable runtime provided`。
 - `latest` 不由插件处理：vfox 核心取 `Available` 的第一项（`Using latest version: 9.8.2`），所以 `lib/util.lua` 给列表排的顺序，就是 `latest` 的含义。vfox 把 `Available` 的结果缓存 12 小时（`vfox config cache.availableHookDuration`）。
 - 回应里没有任何正式版本时（比如门户网站的页面，或者结构变了的列表），`Available` 会报错。如果钩子返回空列表，vfox 会像缓存其他结果一样把它缓存 12 小时，`search` 和 `latest` 在缓存过期之前什么也找不到；钩子失败时 vfox 则什么也不缓存（vfox 1.1.0）。
@@ -110,7 +110,7 @@ vfox plugin run . EnvKeys --input '{"path":"C:\\vfox\\gradle-8.7"}' --os windows
 - `Available` 依赖 `https://services.gradle.org/versions/all`：读不到它时，搜索和 `latest` 都会失败，设置了镜像也一样。这份列表包含每一个构建，2026-12-01 时 JSON 约 436 KB（gzip 压缩后 53 KB），钩子每次请求整份列表。它只保留标记为 `final` 的条目，所以列表里的候选版本不会被列出。
 - 只安装 binary-only 发行包（`-bin`），不安装 complete 版本（`-all`）。快照和每夜构建由 Gradle 放在 `distributions-snapshots` 下，装不上。
 - 有 `.sha256` 的镜像，摘要和 zip 来自同一台服务器，所以它防的是下载损坏，防不住镜像同时提供一对互相吻合的文件。没有 `.sha256` 的镜像则由 services.gradle.org 的摘要来约束，更严格。镜像有 `.sha256` 时不会去问 services.gradle.org：先问它，就会让每个镜像都受它约束，也会让那些因为它太慢或被挡住才用镜像的网络依赖它。
-- 下载的回应只要不是 404，vfox 就把回应的内容当作压缩包保存下来，比如 403 的页面，然后报告 `Checksum error`（[vfox#746](https://github.com/version-fox/vfox/issues/746)）。这是 vfox 的问题，不是插件的；上面的 `User-Agent` 让插件避开了遇到过的那一种情形。
+- vfox 1.1.0 及更高版本要求归档下载返回 HTTP 200。1.0.13 及更早版本会拒绝 404，却可能把其他错误响应（例如 403 的 HTML 页面）当作压缩包保存，随后报告 `Checksum error`（[vfox#746](https://github.com/version-fox/vfox/issues/746)）。
 - 容器测试覆盖 Linux 和 Windows 容器，包括 amd64 和 arm64。macOS 没有对应的任务，Windows 套件也没有包含用到镜像替身的检查，见 [e2e.md](e2e.md#套件没有覆盖什么)。
 
 ## 发布

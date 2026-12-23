@@ -68,10 +68,10 @@ vfox printed `Checksum error, file: <path>`, then `checksum error` and
 `failed to install gradle`, and stopped before it unpacked anything, so nothing is
 installed. The download does not match the SHA-256 sum the plugin gave vfox. A
 download cut short or damaged on the way is the usual cause: try again. If it
-keeps happening through a mirror, the mirror may serve another file, or an error
-page: vfox saved the page of a 403 as the zip, and ended here (release 0.1.1 and
-Huawei Cloud's mirror, see [changes.md](changes.md), and
-[vfox#746](https://github.com/version-fox/vfox/issues/746)). Unset
+keeps happening through a mirror, the mirror may serve the wrong file. vfox
+1.0.13 and older could save a 403 HTML page as the zip and report this error
+([vfox#746](https://github.com/version-fox/vfox/issues/746)). Starting with
+vfox 1.1.0, a 403 stops the download before checksum verification. Unset
 `VFOX_GRADLE_MIRRORS` to see whether services.gradle.org installs.
 
 ### `WARNING: Checksum is not provided, skip verify...`
@@ -189,9 +189,10 @@ supported.
   [versions.md](versions.md#wrapper-projects).
 - **`gradle --version` shows another Gradle than the one you selected.** `vfox use`
   without `--global` or `--project` applies to the current shell only, and a
-  `gradle` in an earlier directory of the `PATH` wins. `vfox current gradle` shows
-  the release `vfox use` has selected and ignores a wrapper file; it prints
-  `no current version of gradle` when nothing is selected.
+  `gradle` in an earlier directory of the `PATH` wins. Starting with vfox 1.1.1,
+  `vfox current gradle` follows the wrapper and reports a pinned release that
+  is missing. Through 1.1.0 it ignored the wrapper and showed the release
+  selected by `vfox use`.
 - **A build downloaded a JDK although vfox has installed it.** Gradle looks for
   installed JDKs in a fixed set of places, and vfox's directories are not among them,
   see [java-toolchains.md](java-toolchains.md#gradle-does-not-look-in-vfoxs-directories).
