@@ -349,8 +349,10 @@ be.
    installs, so the install proves three things release 0.1.1 gets wrong. The value
    ends in a slash, and the stand-in answers 404 to a path with a second one. It
    answers 403 and a page of HTML to Go's default `User-Agent`, as Huawei Cloud's
-   mirror does, which vfox downloads with unless the plugin names another: vfox
-   saved the page as the zip and ended in `Checksum error`. And its `.sha256` is
+   mirror does. Through vfox 1.1.0 the downloader used Go's user agent unless
+   the plugin supplied one. Starting with 1.1.1 it uses the vfox user agent by
+   default. A 403 was saved as the zip in vfox 1.0.13 and older, which led to
+   `Checksum error`. vfox 1.1.0 and later reject it. The stand-in's `.sha256` is
    written as `sha256sum` writes it, `<digest>  <file>` and a newline, where
    vfox compares the text as it is. The stand-in's log must show a `GET` for the
    `.sha256` and for the zip, both answered 200, and the digest vfox verified must

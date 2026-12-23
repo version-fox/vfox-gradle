@@ -46,14 +46,9 @@ function Util:compare_versions(v1o, v2o)
     return false
 end
 
---- Headers that vfox sends with the download of the archive. Without them vfox
---- identifies itself with the User-Agent of Go's HTTP client, `Go-http-client/1.1`,
---- and some mirrors (Huawei Cloud's) answer that with an error page in place of the
---- archive: vfox saves the answer and the install ends in `Checksum error`. The
---- requests of the plugin itself carry the User-Agent that vfox builds for it,
---- `vfox/<vfox version> vfox-gradle/<plugin version>`, so the download sends the
---- same, worded as vfox's `ComputeUserAgent` words it: `vfox` alone and no version
---- where vfox gives none.
+--- Use the same User-Agent for archive downloads as for hook requests.
+--- vfox 1.1.1 already does this by default. This header also covers
+--- older versions that default to Go-http-client/1.1 for downloads.
 --- @return table<string, string>
 function Util:download_headers()
     local function present(value)
