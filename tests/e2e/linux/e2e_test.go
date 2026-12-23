@@ -181,8 +181,10 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 
 	// The other release through a mirror that behaves like real ones: the value
 	// ends in a slash, and the stand-in answers 404 to a second one; it refuses
-	// Go's default User-Agent, which is how vfox downloads unless the plugin
-	// names one; and its .sha256 is written as sha256sum writes it.
+	// Go's default User-Agent; and its .sha256 is written as sha256sum writes it.
+	// Only vfox 1.1.0 and older need the plugin header to avoid that 403 branch.
+	// vfox 1.1.1 and later send the vfox agent by default, so this main build
+	// checks path joining and checksum normalization, not the plugin header.
 	proxy := startMirror(ctx, t, ctr, 8080, "-checksum-format", "sha256sum")
 	digest = installGradle(ctx, t, ctr, common.MirrorVersion, common.MirrorEnv+"="+proxy.url()+"/")
 	common.CheckMirrorServed(t, proxy.requests(ctx, t, ctr), common.MirrorVersion)

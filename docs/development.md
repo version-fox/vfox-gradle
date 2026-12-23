@@ -139,7 +139,11 @@ it.
   `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties`, declared in
   `PLUGIN.legacyFilenames`. The wrapper pins one exact release, so it is
   returned as is whatever the resolution strategy: vfox selects it when
-  installed, and reports nothing when it is not. A `-all` distribution
+  installed. Starting with vfox 1.1.1, `vfox current gradle` reports a missing
+  pinned release as `no current version of gradle (7.1 in project scope, not installed)`
+  for a wrapper pinning 7.1. Through 1.1.0, `vfox current gradle` ignores the wrapper
+  and shows only the release selected by `vfox use`. Released `vfox doctor` still
+  does not mention the missing wrapper release. A `-all` distribution
   takes the same version. The file is read from the current directory only, and
   a version named in `.vfox.toml` wins. See [versions.md](versions.md#wrapper-projects).
 - The Foojay toolchain plugin downloads JDKs, not Gradle, and takes no part in

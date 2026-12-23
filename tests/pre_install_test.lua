@@ -83,11 +83,12 @@ assert(result.sha256 == sha256, "sha256: " .. tostring(result.sha256))
 cases = cases + 3
 check_request(official .. ".sha256")
 
--- The download is made by vfox, which calls itself Go-http-client/1.1 unless the
--- hook names an agent. Some mirrors refuse that name with a 403 and a page of
--- HTML, which vfox saves as the archive and reports as "Checksum error". The hook
--- gives the download the name vfox gives the requests of a hook, with the plugin's
--- version: "vfox/<vfox version> vfox-gradle/<plugin version>".
+-- vfox 1.1.1 and later use the vfox user agent by default. Through 1.1.0,
+-- downloads used Go-http-client/1.1 unless the hook supplied another agent.
+-- Some mirrors refuse Go's agent with a 403 HTML page. vfox 1.0.13 and older
+-- saved it as the archive, leading to "Checksum error"; 1.1.0 and later reject
+-- the HTTP error. Keep the explicit plugin-versioned header for older clients:
+-- "vfox/<vfox version> vfox-gradle/<plugin version>".
 local agent = result.headers and result.headers["User-Agent"]
 local expected_agent = "vfox/" .. tostring(RUNTIME.version) .. " vfox-gradle/" .. tostring(PLUGIN.version)
 assert(agent == expected_agent, "User-Agent: expected " .. expected_agent .. ", got " .. tostring(agent))

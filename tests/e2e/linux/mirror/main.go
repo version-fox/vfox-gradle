@@ -30,10 +30,12 @@
 // It behaves like the mirrors that real installs met:
 //
 //   - A request whose User-Agent is Go's default, Go-http-client/..., is
-//     answered 403 with a page of HTML. vfox downloads an archive as
-//     Go-http-client unless the plugin names another agent, and it saves
-//     whatever it gets, so the page ends as "Checksum error". Huawei Cloud's
-//     mirror of Gradle behaves so (2026-11-03).
+//     answered 403 with a page of HTML. Through vfox 1.1.0, downloads use
+//     Go's agent unless the plugin supplies one. vfox 1.1.1 and later use the
+//     vfox agent by default, so this branch does not test the plugin header
+//     on current main. vfox 1.0.13 and older saved a 403 as the archive,
+//     leading to "Checksum error"; 1.1.0 and later reject the HTTP error.
+//     Huawei Cloud's mirror of Gradle behaves so (2026-11-03).
 //   - With -checksum-format sha256sum the .sha256 files are written the way
 //     `sha256sum <file> > <file>.sha256` writes them, "<digest>  <file>" and a
 //     newline, where Gradle's hold the digest alone. vfox compares the digest
