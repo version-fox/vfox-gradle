@@ -61,22 +61,22 @@ $env:VFOX_GRADLE_MIRRORS = "https://repo.huaweicloud.com/gradle"
 
 ## 检查过的镜像
 
-2026-11-03 在同一个网络里用 `vfox install gradle@…` 实际安装检查过。这份列表只是记录检查结果，不为任何镜像背书。镜像随时可能变化或消失，插件无从得知，换一个网络也可能得到不同的回应。
+下面按日期记录检查结果：有的用 `vfox install gradle@…` 实际安装，有的只发了 HTTP 请求，都是从同一个网络检查的。这份列表只是记录检查结果，不为任何镜像背书。镜像随时可能变化或消失，插件无从得知，换一个网络也可能得到不同的回应。
 
 | 镜像 | `VFOX_GRADLE_MIRRORS` | 结果 |
 | --- | --- | --- |
 | 华为云 | `https://repo.huaweicloud.com/gradle`，或 `https://mirrors.huaweicloud.com/gradle` | 两个地址都装上了 8.7，校验通过。用 0.1.1 版会得到 `Checksum error`，见[变更记录](changes.md) |
 | 南京大学 | `https://mirror.nju.edu.cn/gradle` | 装上了 8.7 和 9.0.0，校验通过 |
 | 校园网联合镜像站（CERNET） | `https://mirrors.cernet.edu.cn/gradle` | 它把每个请求重定向到某一所高校的镜像，这次是南京大学的，vfox 会跟随重定向。装上了 8.7，校验通过 |
+| 上海交通大学（SJTUG） | `https://mirror.sjtu.edu.cn/gradle/distributions` | 2026-12-26：`.sha256` 重定向到 downloads.gradle.org，返回 Gradle 的摘要；用 vfox 的 User-Agent 请求 zip 的 0–199 字节，回应 206。Issue 报告者装上了 8.7，校验通过 |
 
 它们在 zip 旁边都有 `.sha256`，摘要和 services.gradle.org 上的相同。
 
-腾讯云的镜像（`https://mirrors.cloud.tencent.com/gradle`）有 zip，没有校验和。2026-11-04 读取它的文件列表，共有 536 个 `-bin.zip`：列表日期在 2023-02-22 或之前的 342 个有 `.sha256`，之后的 194 个都没有，其中 53 个是正式版，8.7 和 9.8.2 也在内。`gradle-9.8.2-bin.zip` 在列表里（151,620,138 字节，和 Gradle 自己的一样大），它的 `.sha256` 回应 404。它符合目录布局，校验和从 services.gradle.org 取。没有经由真正的镜像安装：它对撰写本页所用的网络回应 567，文件列表是在另一个网络读取的。E2E 测试用一个行为与它相同的替身，见 [e2e.md](e2e.md#套件验证什么)。
+腾讯云的镜像（`https://mirrors.cloud.tencent.com/gradle`）有 zip，没有校验和。2026-11-04 读取它的文件列表，共有 536 个 `-bin.zip`：列表日期在 2023-02-22 或之前的 342 个有 `.sha256`，之后的 194 个都没有，其中 53 个是正式版，8.7 和 9.8.2 也在内。`gradle-9.8.2-bin.zip` 在列表里（151,620,138 字节，和 Gradle 自己的一样大），它的 `.sha256` 回应 404。它符合目录布局，校验和从 services.gradle.org 取。2026-12-26 用 vfox 的 User-Agent 检查，`gradle-8.7-bin.zip.sha256` 仍然回应 404，请求 `gradle-8.7-bin.zip` 的 0–199 字节则回应 206 `application/zip`；Issue 报告者也通过这个镜像装上了 8.7，并用 Gradle 的摘要校验通过。这取代了 2026-11-03 从一个网络访问时得到 567 的观察。E2E 测试用一个行为与它相同的替身，见 [e2e.md](e2e.md#套件验证什么)。
 
 有几个常被提到的镜像用不了：
 
 - 阿里云（`https://mirrors.aliyun.com/gradle/distributions`）把每个 zip 放在以版本命名的目录里（8.7 是 `v8.7.0/gradle-8.7-bin.zip`），也没有 `.sha256`。`VFOX_GRADLE_MIRRORS` 指向的是存放 zip 的那个目录，这里没有可指的目录，`gradle@8.7` 会以 `source file not found` 结束。
-- 上海交通大学（SJTUG）有两个地址，都用不了。`https://mirror.sjtu.edu.cn/gradle/distributions` 对 zip 和 `.sha256` 都回应 200 和一段 HTML（`No route for …`），所以安装会停在 `no SHA-256 digest in …`。它背后的对象存储（在 `s3.jcloud.sjtu.edu.cn` 上）对它没有的 `.sha256` 回应 403 而不是 404，所以安装会停在 `checksum request failed: HTTP 403`。
 - 清华大学（`https://mirrors.tuna.tsinghua.edu.cn/gradle`）、北京外国语大学（`https://mirrors.bfsu.edu.cn/gradle`）和中国科学技术大学（`https://mirrors.ustc.edu.cn/gradle`）回应 404：这个地址下什么也没有。
 
 ## 确认它生效了
