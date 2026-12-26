@@ -97,15 +97,17 @@ the one that has to be there; the `.sha256` may be left out, see below:
 
 ## Mirrors that were checked
 
-Checked on 2026-11-03 by installing with `vfox install gradle@…` from one
-network. The list records that and endorses nothing. A mirror can change or go
-away without the plugin knowing, and one can answer another network differently.
+Checked on the dates below by installing with `vfox install gradle@…` or by
+making HTTP requests from one network. The list records that and endorses
+nothing. A mirror can change or go away without the plugin knowing, and one can
+answer another network differently.
 
 | Mirror | `VFOX_GRADLE_MIRRORS` | Result |
 | --- | --- | --- |
 | Huawei Cloud | `https://repo.huaweicloud.com/gradle`, or `https://mirrors.huaweicloud.com/gradle` | installed 8.7 from each and verified it. With release 0.1.1: `Checksum error`, see [changes.md](changes.md) |
 | Nanjing University | `https://mirror.nju.edu.cn/gradle` | installed 8.7 and 9.0.0 and verified them |
 | CERNET | `https://mirrors.cernet.edu.cn/gradle` | the joint site of the campus mirrors. It redirects each request to one of them, here to Nanjing University's, and vfox follows. Installed 8.7 and verified it |
+| Shanghai Jiao Tong University (SJTUG) | `https://mirror.sjtu.edu.cn/gradle/distributions` | 2026-12-26: the `.sha256` redirected to downloads.gradle.org and returned Gradle's digest; the zip answered 206 to a 0–199-byte range request with vfox's User-Agent. The issue reporter installed 8.7 and verified it |
 
 Each keeps a `.sha256` next to the zip with the same digest as services.gradle.org.
 
@@ -114,10 +116,13 @@ the sums. Its file listing of 2026-11-04 has 536 `-bin.zip`: the 342 listed on o
 before 2023-02-22 have a `.sha256`, and the 194 listed after it have none, 53 stable
 releases among them, 8.7 and 9.8.2 included. `gradle-9.8.2-bin.zip` is there
 (151,620,138 bytes, the size of Gradle's own) and its `.sha256` answers 404. It fits
-the layout, and the sum comes from services.gradle.org. No install was made through
-the real mirror: it answered 567 to the network this page was written on, and the
-listing was read from another one. The E2E tests use a stand-in that behaves like it,
-see [e2e.md](e2e.md#what-the-suite-verifies).
+the layout, and the sum comes from services.gradle.org. On 2026-12-26, with vfox's
+User-Agent, `gradle-8.7-bin.zip.sha256` still answered 404, while a 0–199-byte range
+request for `gradle-8.7-bin.zip` answered 206 `application/zip`; the issue reporter
+also installed 8.7 through this mirror and verified Gradle's digest. This supersedes
+the 2026-11-03 observation that the mirror answered 567 from one network. The E2E
+tests use a stand-in that behaves like it, see
+[e2e.md](e2e.md#what-the-suite-verifies).
 
 Some mirrors that people mention do not fit:
 
@@ -125,12 +130,6 @@ Some mirrors that people mention do not fit:
   in a directory of its release, `v8.7.0/gradle-8.7-bin.zip` for 8.7, and has no
   `.sha256`. `VFOX_GRADLE_MIRRORS` names the directory that holds the zips, so
   there is nothing to point it at, and `gradle@8.7` ends in `source file not found`.
-- Shanghai Jiao Tong University (SJTUG) has two addresses, and neither fits.
-  `https://mirror.sjtu.edu.cn/gradle/distributions` answers 200 and a page of HTML
-  (`No route for …`) for the zip and for the `.sha256`, so the install stops with
-  `no SHA-256 digest in …`. The object storage behind it, on `s3.jcloud.sjtu.edu.cn`,
-  answers 403 and not 404 for the `.sha256` it does not have, so the install stops
-  with `checksum request failed: HTTP 403`.
 - Tsinghua University (`https://mirrors.tuna.tsinghua.edu.cn/gradle`), Beijing
   Foreign Studies University (`https://mirrors.bfsu.edu.cn/gradle`) and USTC
   (`https://mirrors.ustc.edu.cn/gradle`) answered 404: they have nothing at that
