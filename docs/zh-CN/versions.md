@@ -53,7 +53,7 @@ vfox install gradle@9.0.0-rc-1
 
 ## 安装后的名字
 
-安装后的名字就是版本号：`vfox install gradle@latest` 装出来的是 9.9.3，名字是 `9.9.3`，不是 `latest`。`vfox list gradle` 列出这些名字，每个版本一行 `->`，按文本顺序而不是数字顺序排列（`8.7` 排在 `8.14` 前面）。
+安装后的名字就是版本号：`vfox install gradle@latest` 装出来的是 9.9.3，名字是 `9.9.3`，不是 `latest`。`vfox list gradle` 列出这些名字，每个版本一行 `->`，自 vfox 1.1.1 起按版本号降序排列（`8.14` 排在 `8.7` 前面）。1.1.0 及更早版本按文本降序排列（`8.7` 排在 `8.14` 前面）。
 
 `vfox uninstall` 必须写全名字。和 `vfox use` 不同，它不接受版本的开头：装着 8.7 时，`vfox uninstall gradle@8` 得到的是 `gradle@8 is not installed`。
 
@@ -71,4 +71,4 @@ vfox use --global gradle@8.7     # 之后新开的所有 Shell
 
 Gradle wrapper 把版本固定在 `gradle/wrapper/gradle-wrapper.properties`（`distributionUrl`）里。在有这个文件的项目目录里，`gradle` 会跟随这个版本：装着 8.7 和 9.8.2 时，固定 8.7 的 wrapper 会选中 8.7，不需要任何 `vfox use`。`.vfox.toml` 里写的版本优先于 wrapper 文件；文件只从当前目录读取。`-all` 发行包取同样的版本号（插件装的是 `-bin`）；候选版或快照的地址会原样返回，安装它可能像手动装一个不存在的版本名一样失败。`./gradlew` 不受影响：它仍然下载并运行自己的 Gradle。
 
-跟随 wrapper 需要 vfox 1.1.0 或更高版本。固定的版本没有装时不会被报告：`gradle` 仍然运行 `vfox use` 选中的版本，`vfox doctor` 也不提缺的那个版本。
+Shell 钩子从 vfox 1.1.0 起支持跟随 wrapper。自 1.1.1 起，`vfox current gradle` 也会跟随 wrapper，并报告项目指定但尚未安装的版本。1.1.0 及更早版本的 `vfox current gradle` 会忽略 wrapper。固定的版本没有安装时，`gradle` 仍然运行 `vfox use` 选中的版本，`vfox doctor` 也不会报告缺少的版本。

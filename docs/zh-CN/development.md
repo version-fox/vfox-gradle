@@ -43,7 +43,7 @@ vfox 加载 `metadata.lua`，命令需要时调用相应的钩子，并向钩子
 几个花了不少时间才弄清楚的约定：
 
 - `PreInstall` 返回 `version`、`url`、`sha256` 和 `headers`。`version` 是安装后的名字，钩子按输入原样返回它。摘要那个键的名字就是算法，vfox 用这个算法对下载的文件求哈希，再把十六进制摘要和拿到的文本原样比较：小写，前后什么也没有，否则无论下载的内容如何，安装都会因 `Checksum error` 失败。所以钩子要从读到的文件里把摘要取出来（镜像可能是按 `sha256sum` 的格式写的），并转成小写。
-- 下载是 vfox 自己发起的，除非 `headers` 另有说明，否则自称 `Go-http-client/1.1`。拒绝 Go 默认名字、回应 403 和一段 HTML 的镜像（华为云的就是，2026-11-03），那段页面会被当作 zip 保存下来，安装以 `Checksum error` 结束。钩子在 `headers` 里设置了 `User-Agent`，用的是 vfox 为钩子发出的请求使用的字符串（`util:download_headers()`）。
+- 下载由 vfox 发起。自 1.1.1 起，下载默认使用与钩子请求相同的 `User-Agent`，也可以通过 `headers` 覆盖。1.1.0 及更早版本默认使用 `Go-http-client/1.1`，一些镜像会对它回应 HTTP 403。钩子通过 `util:download_headers()` 显式设置 vfox 的用户代理，以兼容旧版本。
 - 没有摘要时 vfox 只是警告（`Checksum is not provided`），然后继续下载，而且它只会拿钩子给它的摘要去校验下载。所以镜像对 `.sha256` 回应 404（没有这类文件的镜像就是这样）时，钩子会向 services.gradle.org 要同一个版本的摘要，vfox 再用它校验镜像上的 zip。腾讯云的镜像没有 8.7 和 9.8.2 的 `.sha256`，用 0.1.1 版装它们都以那条警告收场。只有这一步也落空时，钩子才不给摘要：被问的服务器是镜像，而需要镜像的网络可能挡住了 services.gradle.org，这不是停下安装的理由。对镜像本身，钩子在 200 和 404 以外的状态码、以及没有摘要的 200 时报错，并且不会改去问 services.gradle.org。0.1.1 版对这些状态码什么也不返回，vfox 就只打印 `no installable runtime provided`。
 - `latest` 不由插件处理：vfox 核心取 `Available` 的第一项（`Using latest version: 9.8.2`），所以 `lib/util.lua` 给列表排的顺序，就是 `latest` 的含义。vfox 把 `Available` 的结果缓存 12 小时（`vfox config cache.availableHookDuration`）。
 - 回应里没有任何正式版本时（比如门户网站的页面，或者结构变了的列表），`Available` 会报错。如果钩子返回空列表，vfox 会像缓存其他结果一样把它缓存 12 小时，`search` 和 `latest` 在缓存过期之前什么也找不到；钩子失败时 vfox 则什么也不缓存（vfox 1.1.0）。
@@ -61,7 +61,7 @@ vfox 加载 `metadata.lua`，命令需要时调用相应的钩子，并向钩子
 - `hooks/detect.lua` 报告 vfox 没有装过的 Gradle 安装，给 `vfox link --detect gradle` 用：SDKMAN!、Homebrew、mise 和 asdf 的候选目录（mise 只取非链接的目录，`installs/gradle` 里版本目录本身不是安装目录时再往下找一层；Homebrew 的 keg 取其中的 `libexec`）、系统和手动安装（`/usr/share/gradle`、`/usr/share/java/gradle`、`/opt`、`/opt/gradle`、`/usr/local`、`/usr/local/gradle`、`/opt/local/share/java/gradle`、`/snap/gradle/current/opt/gradle`、`GRADLE_HOME`、`C:\Gradle`、Scoop（用户目录里的应用由 `SCOOP`、Scoop 的 `root_path` 或 `~\scoop` 决定，全局目录由 `SCOOP_GLOBAL`、Scoop 的 `global_path` 或 `%ProgramData%\scoop` 决定）、Chocolatey、WinGet 的包目录），以及 Gradle wrapper 下载好的发行包（`wrapper/dists`，只收录带 `.zip.ok` 的完整下载）。每一项都是 `EnvKeys` 要的目录（`GRADLE_HOME`），名字和 `vfox search` 的一致（“8.7”“9.8.2”），并用 note 写明是在哪里找到的。版本号从目录名（“gradle-8.7”“8.7”“gradle-9.5.1-bin”）来，目录名里没有就从 `lib/gradle-launcher-<版本>.jar` 来。重复的版本只保留第一个，vfox 会跳过已经装过或链接过的。Windows 上每个路径都用双引号交给 `cmd`，含 `%`、双引号或控制字符的路径不列出（GHSA-c5q7-hrr6-gvrm）。
 - `metadata.lua` 里的 `PLUGIN.shadowHints` 告诉 vfox：另一个 `gradle` 盖住选中的版本时该说什么。发现被盖住是 vfox 对每个插件都做的事，`PreUse` 里不需要去扫 `PATH`。见[troubleshooting.md](troubleshooting.md#另一个-gradle-盖住了-vfox-选中的版本)。
 - `hooks/fingerprint.lua` 在安装或链接后记下安装的 launcher jar：`lib/gradle-launcher.properties` 里指定的那个（`jarFile=gradle-launcher-9.8.2.jar`，9.4.0 起），文件不存在时（9.4.0 之前的版本）则是 `lib/gradle-launcher-<版本>.jar`。`vfox use` 和 `vfox doctor` 会再读一次，安装包在原地被换掉或损坏时警告，用 `vfox install --reinstall` 恢复。只有这个 jar 能打开时才记录事实，所以 jar 被删掉会报告为无法读取（unreadable）。发行包自己不会改变，所以这只会在安装目录被换掉或损坏时触发；链接进来的 SDK 变了只是提示（info），因为 vfox 并不拥有它。只读一个小文件，不起进程，不走网络。
-- `hooks/parse_legacy_file.lua` 读取 wrapper 项目固定下来的 Gradle：`gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl`，在 `PLUGIN.legacyFilenames` 里声明。wrapper 固定的是某一个确切版本，所以不管解析策略是什么，都原样返回：装过就选中它，没装过就不报告它。`-all` 发行包取同样的版本号。文件只从当前目录读取，`.vfox.toml` 里写的版本优先。见 [versions.md](versions.md#wrapper-项目)。
+- `hooks/parse_legacy_file.lua` 读取 wrapper 项目固定下来的 Gradle：`gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl`，在 `PLUGIN.legacyFilenames` 里声明。wrapper 固定的是某一个确切版本，所以不管解析策略是什么，都原样返回：装过就选中它。自 vfox 1.1.1 起，对于固定 7.1 但未安装该版本的 wrapper，`vfox current gradle` 报告 `no current version of gradle (7.1 in project scope, not installed)`。1.1.0 及更早版本的 `vfox current gradle` 忽略 wrapper，只显示 `vfox use` 选中的版本。已发布版本的 `vfox doctor` 仍不报告缺失的 wrapper 版本。`-all` 发行包取同样的版本号。文件只从当前目录读取，`.vfox.toml` 里写的版本优先。见 [versions.md](versions.md#wrapper-项目)。
 - Foojay toolchain 插件下载的是 JDK，不是 Gradle，和本插件也没有关系。见 [java-toolchains.md](java-toolchains.md)。
 - 不发行 Gradle 的管理器不需要任何适配：比如 nvm 只管 Node.js。
 
@@ -110,7 +110,7 @@ vfox plugin run . EnvKeys --input '{"path":"C:\\vfox\\gradle-8.7"}' --os windows
 - `Available` 依赖 `https://services.gradle.org/versions/all`：读不到它时，搜索和 `latest` 都会失败，设置了镜像也一样。这份列表包含每一个构建，2026-12-01 时 JSON 约 436 KB（gzip 压缩后 53 KB），钩子每次请求整份列表。它只保留标记为 `final` 的条目，所以列表里的候选版本不会被列出。
 - 只安装 binary-only 发行包（`-bin`），不安装 complete 版本（`-all`）。快照和每夜构建由 Gradle 放在 `distributions-snapshots` 下，装不上。
 - 有 `.sha256` 的镜像，摘要和 zip 来自同一台服务器，所以它防的是下载损坏，防不住镜像同时提供一对互相吻合的文件。没有 `.sha256` 的镜像则由 services.gradle.org 的摘要来约束，更严格。镜像有 `.sha256` 时不会去问 services.gradle.org：先问它，就会让每个镜像都受它约束，也会让那些因为它太慢或被挡住才用镜像的网络依赖它。
-- 下载的回应只要不是 404，vfox 就把回应的内容当作压缩包保存下来，比如 403 的页面，然后报告 `Checksum error`（[vfox#746](https://github.com/version-fox/vfox/issues/746)）。这是 vfox 的问题，不是插件的；上面的 `User-Agent` 让插件避开了遇到过的那一种情形。
+- vfox 1.1.0 及更高版本要求归档下载返回 HTTP 200。1.0.13 及更早版本会拒绝 404，却可能把其他错误响应（例如 403 的 HTML 页面）当作压缩包保存，随后报告 `Checksum error`（[vfox#746](https://github.com/version-fox/vfox/issues/746)）。
 - 容器测试覆盖 Linux 和 Windows 容器，包括 amd64 和 arm64。macOS 没有对应的任务，Windows 套件也没有包含用到镜像替身的检查，见 [e2e.md](e2e.md#套件没有覆盖什么)。
 
 ## 发布
