@@ -6,6 +6,10 @@ What changed in each release, as a user notices it. GitHub's
 [release pages](https://github.com/version-fox/vfox-gradle/releases) list the
 releases.
 
+## Unreleased
+
+- Uninstalling a managed Gradle version now asks that version to stop its daemons. On Windows this releases jars that could prevent removal. See [troubleshooting](troubleshooting.md#uninstalling-gradle-with-a-running-daemon).
+
 ## 0.1.5 (2026-12-01)
 
 - Windows: `vfox link --detect gradle` no longer runs part of a directory name as a

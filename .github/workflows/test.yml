@@ -52,3 +52,40 @@ jobs:
       # that finds no test file.
       - name: Run the offline hook tests with vfox
         run: vfox plugin test .
+
+  uninstall:
+    name: Uninstall with an idle Gradle daemon (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install vfox 1.1.1
+        shell: pwsh
+        run: |
+          $asset, $digest = switch ("$env:RUNNER_OS/$env:RUNNER_ARCH") {
+              'Windows/X64' { 'windows_x86_64.zip', '1066032b873911e01b43cb7c2b67b1941f146662267cb7d1442ce6dac34e9b77' }
+              'Linux/X64' { 'linux_x86_64.tar.gz', 'd8a103937b0f883d1ea629da7554e5761b2f55445bb4eccdfebb31f1c1cde159' }
+              'macOS/ARM64' { 'macos_aarch64.tar.gz', '69eb342c4cddddfd57c24f70e36da72eb42746e8419ba155e2499019198d35a9' }
+              'macOS/X64' { 'macos_x86_64.tar.gz', '4fd1fd30440296d77f65a590a001345e79ba83b4160c5bff01b73366d3295301' }
+              default { throw "Unsupported runner: $env:RUNNER_OS/$env:RUNNER_ARCH" }
+          }
+          $name = "vfox_1.1.1_$asset"
+          $archive = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest "https://github.com/version-fox/vfox/releases/download/v1.1.1/$name" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne $digest) { throw 'vfox checksum mismatch' }
+          tar -xf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { throw 'vfox extraction failed' }
+          (Join-Path $env:RUNNER_TEMP ($name -replace '\.(zip|tar\.gz)$', '')) >> $env:GITHUB_PATH
+      - name: Build and uninstall
+        shell: pwsh
+        run: ./tests/e2e/uninstall.ps1 -TestRoot (Join-Path $env:RUNNER_TEMP 'gradle uninstall')

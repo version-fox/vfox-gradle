@@ -6,6 +6,8 @@
 
 它安装 Gradle 在 [services.gradle.org](https://services.gradle.org/distributions/)（或其[镜像](docs/zh-CN/mirror.md)）上发布的二进制发行包，并用 Gradle 在旁边发布的 SHA-256 校验和检查每一次下载。`vfox search gradle` 列出的是 [Gradle 版本服务](https://services.gradle.org/versions/all)标记为正式版（`final`）的版本。
 
+未发布的更改（包括卸载时处理守护进程）见[更新记录](docs/zh-CN/changes.md)。如需在下次发布前试用，请[从源码安装](docs/zh-CN/install-from-source.md)。
+
 ## 安装
 
 先安装 [vfox](https://github.com/version-fox/vfox)，然后安装插件和某个 Gradle 版本，并选中它：

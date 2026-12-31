@@ -10,6 +10,8 @@ It installs the binary distributions that Gradle publishes at
 Gradle publishes next to it. `vfox search gradle` lists the releases that
 [Gradle's version service](https://services.gradle.org/versions/all) marks as final.
 
+Unreleased changes, including daemon handling during uninstall, are listed in [Changes](docs/changes.md). To try them before the next release, [install from source](docs/install-from-source.md).
+
 ## Install
 
 After installing [vfox](https://github.com/version-fox/vfox), install the plugin,
