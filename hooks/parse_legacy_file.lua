@@ -53,6 +53,23 @@ local function version_from_url(url)
     return version
 end
 
+-- The Gradle a .sdkmanrc pins: the last gradle= line with a value, read the way
+-- SDKMAN! reads the file, where # starts a comment anywhere on a line and all
+-- whitespace is dropped. Returns nil where that value is no release name.
+local function version_from_sdkmanrc(file)
+    local version
+    for line in file:lines() do
+        local value = line:gsub("#.*", ""):gsub("%s", ""):match("^gradle=(.+)$")
+        if value ~= nil then
+            version = value
+        end
+    end
+    if version == nil or not util:is_valid_version_name(version) then
+        return nil
+    end
+    return version
+end
+
 --- Reads the Gradle a wrapper project pins: the distributionUrl in
 --- gradle/wrapper/gradle-wrapper.properties, e.g.
 --- https\: //services.gradle.org/distributions/gradle-8.7-bin.zip.
@@ -61,6 +78,9 @@ end
 --- when it is not. A -all distribution takes the same version (the
 --- plugin installs -bin). Where the file has no readable URL, nothing is
 --- returned and vfox carries on as if the file were not there.
+---
+--- A .sdkmanrc is the other file read here. vfox asks for it only where the
+--- wrapper file named no release, and its version is returned as is too.
 function PLUGIN:ParseLegacyFile(ctx)
     local filepath = ctx.filepath
     if type(filepath) ~= "string" or filepath == "" then
@@ -69,6 +89,14 @@ function PLUGIN:ParseLegacyFile(ctx)
     local file = io.open(filepath, "r")
     if file == nil then
         return {}
+    end
+    if ctx.filename == ".sdkmanrc" then
+        local version = version_from_sdkmanrc(file)
+        file:close()
+        if version == nil then
+            return {}
+        end
+        return { version = version }
     end
     -- java.util.Properties keeps the last value; comments start with # or !.
     local url

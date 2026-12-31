@@ -117,3 +117,14 @@ the pinned release is missing, it reports that version as uninstalled in project
 scope. Through 1.1.0, `vfox current gradle` ignored the wrapper.
 If the pinned release is missing, `gradle` still runs the release that `vfox use`
 selected, and `vfox doctor` does not mention the missing one.
+
+## SDKMAN! projects
+
+A `.sdkmanrc` (`sdk env init`) names its Gradle in a line such as
+`gradle=8.10.2`. `gradle` follows it where no wrapper file names a release: the
+wrapper file wins when a project has both, and a version named in `.vfox.toml`
+wins over the two. The file is read from the current directory only, the way
+SDKMAN! reads it: `#` starts a comment, spaces are dropped and the last `gradle=`
+line with a value counts. The value is returned as it is, so write the name that
+`vfox search gradle` lists. The vfox versions above apply here too: 1.1.0 or
+later for the shell hook, and 1.1.1 or later for `vfox current gradle`.

@@ -50,10 +50,13 @@ NOTE:
  --]]
 PLUGIN.manifestUrl = "https://github.com/version-fox/vfox-gradle/releases/download/manifest/manifest.json"
 --- Gradle projects pin their release in gradle/wrapper/gradle-wrapper.properties;
---- vfox reads its distributionUrl when resolving project versions. A version
---- named in .vfox.toml wins over the wrapper file.
+--- vfox reads its distributionUrl when resolving project versions. SDKMAN!
+--- projects name theirs in .sdkmanrc (gradle=8.10.2). vfox takes the first file
+--- in this list that yields a version, so the wrapper keeps priority, and a
+--- version named in .vfox.toml wins over both.
 PLUGIN.legacyFilenames = {
     "gradle/wrapper/gradle-wrapper.properties",
+    ".sdkmanrc",
 }
 --- Hints for `vfox doctor` and `vfox use` (vfox 1.1.0 and later) when another
 --- Gradle shadows the one vfox selected. Older vfox versions ignore this field.

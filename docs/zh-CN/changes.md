@@ -4,6 +4,10 @@
 
 每个版本改了什么，从用户的角度来写。GitHub 的[发布页](https://github.com/version-fox/vfox-gradle/releases)列出了各个版本。
 
+## 未发布
+
+- 支持 SDKMAN! 的 `.sdkmanrc`：装过其中 `gradle=` 指定的版本时，`gradle` 会跟随它。Gradle wrapper 文件和 `.vfox.toml` 优先于它。见 [versions.md](versions.md#sdkman-项目) 和 [#27](https://github.com/version-fox/vfox-gradle/issues/27)。
+
 ## 0.1.5（2026-12-01）
 
 - Windows 上的 `vfox link --detect gradle` 不再把目录名的一部分当作命令执行。0.1.3 和 0.1.4 只在路径有空格时加引号，所以 `C:\Gradle\a&b` 这样的文件夹可以以运行 vfox 的用户的权限执行命令。现在所有路径都加引号，含有 `%`、双引号或控制字符（比如换行）的路径不再搜索。见 [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm)。

@@ -6,6 +6,13 @@ What changed in each release, as a user notices it. GitHub's
 [release pages](https://github.com/version-fox/vfox-gradle/releases) list the
 releases.
 
+## Unreleased
+
+- SDKMAN!'s `.sdkmanrc` is read: `gradle` follows its `gradle=` line when that
+  release is installed. A Gradle wrapper file and `.vfox.toml` win over it. See
+  [versions.md](versions.md#sdkman-projects) and
+  [#27](https://github.com/version-fox/vfox-gradle/issues/27).
+
 ## 0.1.5 (2026-12-01)
 
 - Windows: `vfox link --detect gradle` no longer runs part of a directory name as a
