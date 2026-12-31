@@ -72,3 +72,7 @@ vfox use --global gradle@8.7     # 之后新开的所有 Shell
 Gradle wrapper 把版本固定在 `gradle/wrapper/gradle-wrapper.properties`（`distributionUrl`）里。在有这个文件的项目目录里，`gradle` 会跟随这个版本：装着 8.7 和 9.8.2 时，固定 8.7 的 wrapper 会选中 8.7，不需要任何 `vfox use`。`.vfox.toml` 里写的版本优先于 wrapper 文件；文件只从当前目录读取。`-all` 发行包取同样的版本号（插件装的是 `-bin`）；候选版或快照的地址会原样返回，安装它可能像手动装一个不存在的版本名一样失败。`./gradlew` 不受影响：它仍然下载并运行自己的 Gradle。
 
 Shell 钩子从 vfox 1.1.0 起支持跟随 wrapper。自 1.1.1 起，`vfox current gradle` 也会跟随 wrapper，并报告项目指定但尚未安装的版本。1.1.0 及更早版本的 `vfox current gradle` 会忽略 wrapper。固定的版本没有安装时，`gradle` 仍然运行 `vfox use` 选中的版本，`vfox doctor` 也不会报告缺少的版本。
+
+## SDKMAN! 项目
+
+`.sdkmanrc`（由 `sdk env init` 生成）用 `gradle=8.10.2` 这样的一行指定 Gradle。当没有 wrapper 文件给出版本时，`gradle` 会跟随它：两个文件都有时 wrapper 文件优先，`.vfox.toml` 里写的版本又优先于这两个文件。文件只从当前目录读取，读法和 SDKMAN! 一样：`#` 之后是注释，空格会被去掉，以最后一个带值的 `gradle=` 行为准。值原样返回，所以要写 `vfox search gradle` 里列出的版本名。上面说的 vfox 版本要求同样适用：Shell 钩子需要 1.1.0 或更高版本，`vfox current gradle` 需要 1.1.1 或更高版本。

@@ -62,6 +62,10 @@ Gradle; a version named in `.vfox.toml` wins. See
 [docs/versions.md](docs/versions.md#wrapper-projects). `./gradlew` itself always
 runs its own download.
 
+In a project with no wrapper, `gradle` also follows the `gradle=` line of
+SDKMAN!'s `.sdkmanrc` when that release is installed. See
+[docs/versions.md](docs/versions.md#sdkman-projects).
+
 ## Versions and names
 
 A version is the name of a release as `vfox search gradle` lists it: `8.7`,

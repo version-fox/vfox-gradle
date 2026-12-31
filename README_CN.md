@@ -37,6 +37,8 @@ vfox use --global java@21-tem
 
 带有 Gradle Wrapper（`./gradlew`）的项目会自己下载它指定的 Gradle。在项目根目录，`gradle` 会跟随 wrapper 的 `distributionUrl`（装过那个版本的情况下），所以构建用的是同一个 Gradle；`.vfox.toml` 里写的版本优先。详见[docs/zh-CN/versions.md](docs/zh-CN/versions.md#wrapper-项目)。`./gradlew` 自己永远跑它下载的那个。
 
+没有 wrapper 的项目，如果 SDKMAN! 的 `.sdkmanrc` 里用 `gradle=` 指定了版本，并且装过这个版本，`gradle` 同样会跟随它。详见[docs/zh-CN/versions.md](docs/zh-CN/versions.md#sdkman-项目)。
+
 ## 版本与命名
 
 版本就是 `vfox search gradle` 里列出的版本名：`8.7`、`8.14.3`、`9.0.0`。Gradle 在 8.x 之前把每个系列的第一个版本写成没有第三位的形式（`8.7`，不是 `8.7.0`），从 9.0.0 起才带上，所以请从列表里抄版本名。`latest` 是最新版本。只写大版本号（`gradle@8`）不是一个版本，无法安装。安装后的名字就是版本号，`vfox uninstall gradle@8.7` 必须写全。详见 [docs/zh-CN/versions.md](docs/zh-CN/versions.md)，其中还讲了候选版本（RC）、`vfox use gradle@8` 会选中哪个版本，以及 wrapper 项目。

@@ -193,8 +193,8 @@ supported.
   `gradle` in an earlier directory of the `PATH` wins. Starting with vfox 1.1.1,
   `vfox current gradle` follows the wrapper and reports a pinned release that
   is missing. Through 1.1.0 it ignored the wrapper and showed the release
-  selected by `vfox use`. With nothing selected and no wrapper, it prints
-  `no current version of gradle` and exits 1.
+  selected by `vfox use`. With nothing selected, no wrapper and no `.sdkmanrc`, it
+  prints `no current version of gradle` and exits 1.
 - **A build downloaded a JDK although vfox has installed it.** Gradle looks for
   installed JDKs in a fixed set of places, and vfox's directories are not among them,
   see [java-toolchains.md](java-toolchains.md#gradle-does-not-look-in-vfoxs-directories).

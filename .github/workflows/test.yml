@@ -52,3 +52,48 @@ jobs:
       # that finds no test file.
       - name: Run the offline hook tests with vfox
         run: vfox plugin test .
+
+  # The version file tests again on macOS and Windows; the job above has run them
+  # on Linux. The same vfox release as above, so move the two together.
+  version-files:
+    name: Version files (${{ matrix.runs-on }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runs-on: macos-latest
+            platform: macos_aarch64
+            extension: tar.gz
+            sha256: 9beb733ad636966c6d410c768407c63ffb350106eb23a8151d6fc80b9e84248e
+          - runs-on: windows-latest
+            platform: windows_x86_64
+            extension: zip
+            sha256: 1bbec8fffddbb62de0d93030c3f6203c69680662bc65257ca4a5e611cb607d0a
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install vfox
+        shell: bash
+        env:
+          VFOX_VERSION: 1.1.0
+          VFOX_PLATFORM: ${{ matrix.platform }}
+          VFOX_EXTENSION: ${{ matrix.extension }}
+          VFOX_SHA256: ${{ matrix.sha256 }}
+        run: |
+          name="vfox_${VFOX_VERSION}_${VFOX_PLATFORM}"
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --output "$name.$VFOX_EXTENSION" \
+            "https://github.com/version-fox/vfox/releases/download/v${VFOX_VERSION}/$name.$VFOX_EXTENSION"
+          # macOS has shasum, and Git Bash on Windows has sha256sum.
+          if [ "$RUNNER_OS" = macOS ]; then check=(shasum --algorithm 256); else check=(sha256sum); fi
+          echo "$VFOX_SHA256  $name.$VFOX_EXTENSION" | "${check[@]}" --check
+          if [ "$VFOX_EXTENSION" = zip ]; then
+            unzip -q "$name.$VFOX_EXTENSION"
+          else
+            tar -xzf "$name.$VFOX_EXTENSION"
+          fi
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - name: Run the version file tests
+        run: vfox plugin test . --file tests/parse_legacy_file_test.lua

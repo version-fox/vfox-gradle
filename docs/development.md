@@ -13,7 +13,7 @@ hooks/pre_use.lua               does nothing, vfox matches what was typed agains
 hooks/post_install.lua          does nothing
 hooks/detect.lua                vfox link --detect: Gradle installations vfox did not install
 hooks/fingerprint.lua           the launcher jar of an install, for the drift check
-hooks/parse_legacy_file.lua     the distributionUrl of a Gradle wrapper project
+hooks/parse_legacy_file.lua     the Gradle a wrapper project or a .sdkmanrc names
 lib/util.lua                    the two URLs, the comparison of versions, the headers of a download, and the Detect helpers
 tests/*_test.lua                offline hook tests, run by vfox plugin test
 tests/fixtures/versions.json    a saved excerpt of services.gradle.org/versions/all, read by the test of Available
@@ -41,7 +41,7 @@ binary. `lib/util.lua` is loaded with `require("util")`.
 | `vfox uninstall gradle@8.7` | none, the name has to be exact |
 | `vfox link --detect gradle` | `Detect` lists the Gradle installations vfox did not install, and vfox links what it finds |
 | `vfox install`, `vfox link`, then `vfox use` and `vfox doctor` | `Fingerprint` records the launcher jar after an install or link, and the later commands warn when it changed |
-| project versions in a wrapper project | `ParseLegacyFile` reads the wrapper's `distributionUrl`, unless `.vfox.toml` names a Gradle |
+| project versions in a wrapper or SDKMAN! project | `ParseLegacyFile` reads the wrapper's `distributionUrl`, or else `.sdkmanrc`, unless `.vfox.toml` names a Gradle |
 
 A few contracts that cost time to find:
 
@@ -146,6 +146,10 @@ it.
   does not mention the missing wrapper release. A `-all` distribution
   takes the same version. The file is read from the current directory only, and
   a version named in `.vfox.toml` wins. See [versions.md](versions.md#wrapper-projects).
+  The hook also reads SDKMAN!'s `.sdkmanrc`, listed after the wrapper file in
+  `legacyFilenames`: vfox takes the first file that yields a version. The last
+  `gradle=` line with a value counts, with comments and whitespace dropped as
+  SDKMAN! does. See [versions.md](versions.md#sdkman-projects).
 - The Foojay toolchain plugin downloads JDKs, not Gradle, and takes no part in
   this plugin either. See [java-toolchains.md](java-toolchains.md).
 - Managers that do not distribute Gradle need nothing here: nvm, for example,
@@ -209,6 +213,9 @@ that returns a bare string where vfox wants a table fails the test.
   `-all`, escaped and unescaped URLs, mirrors, release candidates, Windows line
   endings, and files with no URL). The Test Plugin workflow and the dev
   container pin vfox 1.1.0, which brings the `Detect` and `Fingerprint` hooks.
+  `parse_legacy_file_test.lua` also covers `.sdkmanrc` and which of the two files
+  wins, and the `version-files` job of that workflow runs it on macOS and Windows
+  too.
   `fingerprint_test.lua` also covers releases before 9.4.0, where the version names
   the jar, and a deleted jar, which records nothing. `metadata_test.lua` checks
   which shadow hint each manager's path gets, since vfox prints every hint that
