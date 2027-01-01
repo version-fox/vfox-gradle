@@ -14,9 +14,18 @@
 
 local plugin = require("vfox.test").load({ os = "linux", arch = "amd64" })
 
-local function commands_for(system, path, status_text, stop_result)
+local function commands_for(system, path, status_text, stop_result, system_root)
     RUNTIME.osType = system
-    local original_popen, original_execute = io.popen, os.execute
+    local original_popen, original_execute, original_getenv = io.popen, os.execute, os.getenv
+    os.getenv = function(name)
+        if name == "SystemRoot" then
+            if system_root == false then
+                return nil
+            end
+            return system_root or [[C:\Windows]]
+        end
+        return original_getenv(name)
+    end
     local commands = {}
     io.popen = function(command)
         table.insert(commands, command)
@@ -24,8 +33,9 @@ local function commands_for(system, path, status_text, stop_result)
             return nil
         end
         return {
-            lines = function()
-                return status_text:gmatch("[^\n]+")
+            read = function(_, format)
+                assert(format == "*a")
+                return status_text
             end,
             close = function() end,
         }
@@ -40,7 +50,7 @@ local function commands_for(system, path, status_text, stop_result)
     local ok, err = pcall(function()
         plugin:PreUninstall({ main = { path = path, version = "8.10" } })
     end)
-    io.popen, os.execute = original_popen, original_execute
+    io.popen, os.execute, os.getenv = original_popen, original_execute, original_getenv
     assert(ok, tostring(err))
     return commands
 end
@@ -48,9 +58,21 @@ end
 local win = [[C:\Gradle Tools\a&b\gradle-8.10]]
 local bat = '"' .. win .. [[\bin\gradle.bat"]]
 local prefix = "if exist " .. bat .. " " .. bat
-local cmds = commands_for("windows", win, "  42 IDLE 8.10\n333 STOPPED prior\n77 BUSY 8.10\n")
+local cmds = commands_for("windows", win, "  42 IDLE 8.10\r\n333 STOPPED prior\r\n\r\n77 BUSY 8.10\r\n98 CANCELED 8.10")
 assert(#cmds == 3 and cmds[1] == prefix .. " --status" and cmds[2] == prefix .. " --stop")
-assert(cmds[3]:find("Get-Process -Id 42,77 ", 1, true) and cmds[3]:find("Wait-Process -Timeout ", 1, true))
+local powershell = [["C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"]]
+assert(cmds[3]:find("if exist " .. powershell .. " " .. powershell .. " -NoProfile ", 1, true) == 1)
+assert(cmds[3]:find("Get-Process -Id 42,77,98 ", 1, true) and cmds[3]:find("Wait-Process -Timeout ", 1, true))
+local other = commands_for("windows", win, "42 IDLE 8.10", 0, [[D:\Windows System]])
+assert(other[3]:find([["D:\Windows System\System32\WindowsPowerShell\v1.0\powershell.exe"]], 1, true))
+assert(#commands_for("windows", win, "42 IDLE 8.10", 0, false) == 2)
+assert(#commands_for("windows", win, "42 IDLE 8.10", 0, [[relative\Windows]]) == 2)
+assert(#commands_for("windows", win, "42 IDLE 8.10", 0, [[C:\%untrusted%]]) == 2)
+assert(#commands_for("windows", win, "42 IDLE 8.10", 0, [[C:\!untrusted!]]) == 2)
+assert(
+    commands_for("windows", win, "42 IDLE 8.10", 0, [[C:\Windows\]])[3]
+        == commands_for("windows", win, "42 IDLE 8.10")[3]
+)
 assert(#commands_for("windows", win, "no running daemons") == 2)
 assert(#commands_for("windows", win, nil, 1) == 2)
 assert(#commands_for("windows", win, "42 IDLE 8.10", "error") == 2)

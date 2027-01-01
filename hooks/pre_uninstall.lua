@@ -20,13 +20,15 @@ local function running_daemons(launcher)
         return {}
     end
     local ids = {}
-    for line in pipe:lines() do
+    -- vfox 1.1.0 on Windows exposes read and close, but not lines.
+    local output = pipe:read("*a") or ""
+    pipe:close()
+    for line in output:gmatch("[^\r\n]+") do
         local pid, status = line:match("^%s*(%d+)%s+(%u+)%s")
         if status == "IDLE" or status == "BUSY" or status == "CANCELED" then
             table.insert(ids, pid)
         end
     end
-    pipe:close()
     return ids
 end
 
@@ -48,9 +50,20 @@ function PLUGIN:PreUninstall(ctx)
         if ran and code == 0 and listed and #ids > 0 then
             -- Only numeric PIDs reported live by this release in this user's
             -- registry, never every java process. Time out if one stays busy.
+            -- cmd searches the current directory before PATH. Never let a
+            -- project-local executable handle the daemon PIDs.
+            local root = os.getenv("SystemRoot")
+            if type(root) ~= "string" or not root:match("^%a:[/\\]") or root:find('[%%"%c!]') then
+                return
+            end
+            local powershell = '"' .. root:gsub("[/\\]+$", "") .. [[\System32\WindowsPowerShell\v1.0\powershell.exe"]]
             pcall(
                 os.execute,
-                'powershell.exe -NoProfile -NonInteractive -Command "Get-Process -Id '
+                "if exist "
+                    .. powershell
+                    .. " "
+                    .. powershell
+                    .. ' -NoProfile -NonInteractive -Command "Get-Process -Id '
                     .. table.concat(ids, ",")
                     .. ' -ErrorAction SilentlyContinue | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue"'
             )

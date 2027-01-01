@@ -66,7 +66,7 @@ vfox 会列出找到的，确认后才链接。链接进来的版本和装的版
 
 ## 平台
 
-Gradle 的二进制发行包是同一个 zip，各个系统通用（`bin/gradle` 和 `bin/gradle.bat`），插件本身没有针对任何系统的代码。[E2E 测试](docs/zh-CN/e2e.md)在 Linux 容器和 Windows 容器里安装并运行 Gradle，包括 amd64 和 arm64；macOS 没有在 CI 里测试。
+Gradle 的二进制发行包是同一个 zip，各个系统通用（`bin/gradle` 和 `bin/gradle.bat`），卸载钩子会在 Windows 上等待 Gradle 守护进程退出，再删除文件。[E2E 测试](docs/zh-CN/e2e.md)在 Linux 容器和 Windows 容器里安装并运行 Gradle，包括 amd64 和 arm64。单独的卸载测试在 Windows、Linux 和 macOS 上运行。
 
 ## 文档
 

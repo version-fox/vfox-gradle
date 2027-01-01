@@ -411,8 +411,9 @@ and `1.12`, which is small; the Windows suite pins `9.2.0` and `9.2.1` (see [Win
 
 ## What the suite leaves out
 
-- **macOS.** There is no job for it. The plugin has no code of its own for any
-  system, and the distribution is one zip, but nothing in CI proves it for macOS.
+- **macOS.** The full container suite does not run on macOS. A separate job
+  in `test.yml` installs Gradle, starts an idle daemon and checks uninstall
+  on macOS as well as Linux and Windows.
 - **The mirror stand-in on Windows.** Items 6, 9 and 11 run on Linux only. They
   exercise the Lua of the plugin against a mirror, and that Lua has no code of its
   own for any system. Starting the stand-in in a Windows container needs a process

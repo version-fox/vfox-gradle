@@ -11,6 +11,7 @@ hooks/pre_install.lua           vfox install: the URL of the zip (or of a mirror
 hooks/env_keys.lua              GRADLE_HOME and PATH
 hooks/pre_use.lua               does nothing, vfox matches what was typed against the installed releases
 hooks/post_install.lua          does nothing
+hooks/pre_uninstall.lua         stops Gradle daemons before uninstall
 hooks/detect.lua                vfox link --detect: Gradle installations vfox did not install
 hooks/fingerprint.lua           the launcher jar of an install, for the drift check
 hooks/parse_legacy_file.lua     the distributionUrl of a Gradle wrapper project
@@ -269,8 +270,9 @@ the test together.
   vfox rejected 404 but could save the body of other error responses, such as a
   403 HTML page, and report `Checksum error`
   ([vfox#746](https://github.com/version-fox/vfox/issues/746)).
-- The container tests cover Linux and Windows containers, amd64 and arm64. macOS has
-  no job, and the Windows suite leaves out the checks that use the mirror stand-in, see
+- The container tests cover Linux and Windows containers, amd64 and arm64. The
+  separate daemon-uninstall job runs on Linux, Windows and macOS. The Windows
+  container suite leaves out the checks that use the mirror stand-in, see
   [e2e.md](e2e.md#what-the-suite-leaves-out).
 
 ## Releasing
