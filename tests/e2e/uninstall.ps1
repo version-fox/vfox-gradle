@@ -24,6 +24,8 @@ $env:GRADLE_USER_HOME = Join-Path $TestRoot 'gradle-user-home'
 $env:HOME = Join-Path $TestRoot 'home'
 $env:USERPROFILE = $env:HOME
 New-Item -ItemType Directory -Path $env:HOME | Out-Null
+# vfox 1.1.0 expects the plugin parent to exist under an isolated VFOX_HOME.
+New-Item -ItemType Directory -Path (Join-Path $env:VFOX_HOME 'plugin') | Out-Null
 
 $zip = Join-Path $TestRoot 'gradle.zip'
 python -m zipfile -c $zip metadata.lua hooks lib
