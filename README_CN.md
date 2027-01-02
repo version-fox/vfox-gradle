@@ -6,6 +6,8 @@
 
 它安装 Gradle 在 [services.gradle.org](https://services.gradle.org/distributions/)（或其[镜像](docs/zh-CN/mirror.md)）上发布的二进制发行包，并用 Gradle 在旁边发布的 SHA-256 校验和检查每一次下载。`vfox search gradle` 列出的是 [Gradle 版本服务](https://services.gradle.org/versions/all)标记为正式版（`final`）的版本。
 
+未发布的更改（包括卸载时处理守护进程）见[更新记录](docs/zh-CN/changes.md)。如需在下次发布前试用，请[从源码安装](docs/zh-CN/install-from-source.md)。
+
 ## 安装
 
 先安装 [vfox](https://github.com/version-fox/vfox)，然后安装插件和某个 Gradle 版本，并选中它：
@@ -64,7 +66,7 @@ vfox 会列出找到的，确认后才链接。链接进来的版本和装的版
 
 ## 平台
 
-Gradle 的二进制发行包是同一个 zip，各个系统通用（`bin/gradle` 和 `bin/gradle.bat`），插件本身没有针对任何系统的代码。[E2E 测试](docs/zh-CN/e2e.md)在 Linux 容器和 Windows 容器里安装并运行 Gradle，包括 amd64 和 arm64；macOS 没有在 CI 里测试。
+Gradle 的二进制发行包是同一个 zip，各个系统通用（`bin/gradle` 和 `bin/gradle.bat`），卸载钩子会在 Windows 上等待 Gradle 守护进程退出，再删除文件。[E2E 测试](docs/zh-CN/e2e.md)在 Linux 容器和 Windows 容器里安装并运行 Gradle，包括 amd64 和 arm64。单独的卸载测试在 Windows、Linux 和 macOS 上运行。
 
 ## 文档
 

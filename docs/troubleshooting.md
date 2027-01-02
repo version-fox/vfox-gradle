@@ -2,6 +2,12 @@
 
 [中文](zh-CN/troubleshooting.md) | [English](troubleshooting.md)
 
+## Uninstalling Gradle with a running daemon
+
+Unreleased: release 0.1.5 does not stop Gradle daemons before uninstalling. On Windows an idle daemon can keep its jars open and cause `Access is denied` during removal. With 0.1.5, first run `vfox exec gradle@8.10 -- gradle --stop` (substitute your version), then uninstall again.
+
+The new hook runs the installed distribution's `gradle --stop`. Finish ongoing builds first: this stops **all daemons of that Gradle version using the same Gradle user home**, even ones started by another project or its wrapper. It does not stop other Gradle versions. On Windows the hook waits briefly for the reported processes to exit before removal. If the JDK or launcher is unavailable, vfox still attempts the uninstall. Linked installations are only unlinked; vfox does not call the hook for them. Windows paths containing `%` or `!` are not passed to the shell; stop that version manually if necessary.
+
 ## Messages from the plugin
 
 ### `get release info failed.`

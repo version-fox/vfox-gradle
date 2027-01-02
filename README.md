@@ -10,6 +10,8 @@ It installs the binary distributions that Gradle publishes at
 Gradle publishes next to it. `vfox search gradle` lists the releases that
 [Gradle's version service](https://services.gradle.org/versions/all) marks as final.
 
+Unreleased changes, including daemon handling during uninstall, are listed in [Changes](docs/changes.md). To try them before the next release, [install from source](docs/install-from-source.md).
+
 ## Install
 
 After installing [vfox](https://github.com/version-fox/vfox), install the plugin,
@@ -106,9 +108,10 @@ for what is searched.
 ## Platforms
 
 Gradle's binary distribution is one zip for every system (`bin/gradle` and
-`bin/gradle.bat`), and the plugin has no code of its own for any of them. The
-[E2E tests](docs/e2e.md) install and run Gradle in Linux containers and in Windows
-containers, amd64 and arm64; macOS is not tested in CI.
+`bin/gradle.bat`). The pre-uninstall hook waits for Gradle daemons on Windows
+before removing files. The [E2E tests](docs/e2e.md) install and run Gradle in
+Linux and Windows containers, amd64 and arm64. A separate uninstall test runs
+on Windows, Linux and macOS.
 
 ## Documentation
 

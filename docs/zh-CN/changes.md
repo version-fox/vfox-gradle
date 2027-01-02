@@ -4,6 +4,10 @@
 
 每个版本改了什么，从用户的角度来写。GitHub 的[发布页](https://github.com/version-fox/vfox-gradle/releases)列出了各个版本。
 
+## 未发布
+
+- 卸载由 vfox 安装的 Gradle 版本时，现在会请求该版本停止守护进程。在 Windows 上，这可释放被占用的 jar 文件，避免卸载失败。详见[故障排除](troubleshooting.md#卸载仍有守护进程运行的-gradle)。
+
 ## 0.1.5（2026-12-01）
 
 - Windows 上的 `vfox link --detect gradle` 不再把目录名的一部分当作命令执行。0.1.3 和 0.1.4 只在路径有空格时加引号，所以 `C:\Gradle\a&b` 这样的文件夹可以以运行 vfox 的用户的权限执行命令。现在所有路径都加引号，含有 `%`、双引号或控制字符（比如换行）的路径不再搜索。见 [GHSA-c5q7-hrr6-gvrm](https://github.com/version-fox/vfox-gradle/security/advisories/GHSA-c5q7-hrr6-gvrm)。

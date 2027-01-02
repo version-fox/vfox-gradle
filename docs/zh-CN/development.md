@@ -11,6 +11,7 @@ hooks/pre_install.lua           vfox install：zip（或镜像）的地址、它
 hooks/env_keys.lua              GRADLE_HOME 和 PATH
 hooks/pre_use.lua               什么也不做，由 vfox 把输入的内容和已安装的版本匹配
 hooks/post_install.lua          什么也不做
+hooks/pre_uninstall.lua         卸载前停止 Gradle 守护进程
 hooks/detect.lua                vfox link --detect：vfox 没有装过的 Gradle 安装
 hooks/fingerprint.lua           安装包里的 launcher jar，供 drift 检查
 hooks/parse_legacy_file.lua     wrapper 项目的 distributionUrl
@@ -111,7 +112,7 @@ vfox plugin run . EnvKeys --input '{"path":"C:\\vfox\\gradle-8.7"}' --os windows
 - 只安装 binary-only 发行包（`-bin`），不安装 complete 版本（`-all`）。快照和每夜构建由 Gradle 放在 `distributions-snapshots` 下，装不上。
 - 有 `.sha256` 的镜像，摘要和 zip 来自同一台服务器，所以它防的是下载损坏，防不住镜像同时提供一对互相吻合的文件。没有 `.sha256` 的镜像则由 services.gradle.org 的摘要来约束，更严格。镜像有 `.sha256` 时不会去问 services.gradle.org：先问它，就会让每个镜像都受它约束，也会让那些因为它太慢或被挡住才用镜像的网络依赖它。
 - vfox 1.1.0 及更高版本要求归档下载返回 HTTP 200。1.0.13 及更早版本会拒绝 404，却可能把其他错误响应（例如 403 的 HTML 页面）当作压缩包保存，随后报告 `Checksum error`（[vfox#746](https://github.com/version-fox/vfox/issues/746)）。
-- 容器测试覆盖 Linux 和 Windows 容器，包括 amd64 和 arm64。macOS 没有对应的任务，Windows 套件也没有包含用到镜像替身的检查，见 [e2e.md](e2e.md#套件没有覆盖什么)。
+- 容器测试覆盖 Linux 和 Windows 容器，包括 amd64 和 arm64。单独的守护进程卸载任务在 Linux、Windows 和 macOS 上运行。Windows 容器套件没有包含用到镜像替身的检查，见 [e2e.md](e2e.md#套件没有覆盖什么)。
 
 ## 发布
 

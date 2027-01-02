@@ -2,6 +2,12 @@
 
 [中文](troubleshooting.md) | [English](../troubleshooting.md)
 
+## 卸载仍有守护进程运行的 Gradle
+
+未发布：0.1.5 版不会在卸载前停止 Gradle 守护进程。在 Windows 上，空闲的守护进程可能仍占用 jar 文件，导致卸载时报 `Access is denied`。使用 0.1.5 时，先运行 `vfox exec gradle@8.10 -- gradle --stop`（换成要卸载的版本），再重试卸载。
+
+新的钩子会调用待卸载版本的 `gradle --stop`。请先等待正在运行的构建完成：此命令会停止**使用同一 Gradle 用户目录、版本号相同的所有守护进程**，包括由其他项目或其 Wrapper 启动的进程。其他版本不受影响。在 Windows 上，钩子会短暂等候列出的进程退出，然后再删除文件。如果没有可用的 JDK 或启动脚本，vfox 仍会尝试卸载。对于链接的安装，vfox 只移除链接，不会调用该钩子。含 `%` 或 `!` 的 Windows 路径不会传给命令解释器；如有需要，请手动停止对应版本。
+
 ## 插件的提示
 
 ### `get release info failed.`
